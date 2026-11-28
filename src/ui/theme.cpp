@@ -50,7 +50,7 @@ themeManager::themeManager() {
         t.accent = hexColor(0x1f6eb8);  t.lastMove = hexColor(0x38BDF8);
         t.blackFill = hexColor(0x0A0A0C);  t.blackShade = hexColor(0x000000);              // black with a visible rim
         t.blackHighlight = hexColor(0xFFFFFF, 30);  t.blackRim = hexColor(0x5A5A68);
-        t.whiteFill = hexColor(0xE4E4E7);  t.whiteShade = hexColor(0xB4B4BC);              // soft off-white
+        t.whiteFill = hexColor(0xFFFFFF);  t.whiteShade = hexColor(0xB4B4BC);              // soft off-white
         t.whiteHighlight = hexColor(0xFFFFFF, 110);  t.whiteRim = hexColor(0xA1A1AA);
         t.rimWidth = 1.5f;  t.shadowAlpha = 90.f;
         t.gridThickness = 0.035f;  t.inkLines = false;  t.boardTexAlpha = 190;  t.menuDimAlpha = 40;
