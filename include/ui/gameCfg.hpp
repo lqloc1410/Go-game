@@ -1,8 +1,10 @@
 #pragma once
 // AI-assisted: see AI43, AI44
 
+#include "GameParser.hpp"
+
 enum class gameMode { PvP, PvAI };
-enum class difficulty { Easy, Medium, Hard };
+//enum class Difficulty { Easy, Medium, Hard };
 
 enum class ruleSet { Chinese, Japanese, AGA };
 enum class boardTheme { zen, sumie, dark };   // placeholder themes
@@ -19,7 +21,7 @@ inline float defaultKomi(ruleSet r) {
 
 struct gameCfg {
     gameMode mode = gameMode::PvP;
-    difficulty difficulty = difficulty::Easy;
+    Difficulty difficulty = Difficulty::Easy;
     int boardSize = 9;
     int handicap = 0;
     float komi = 7.5f; //default: Chinese rule set

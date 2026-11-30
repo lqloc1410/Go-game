@@ -107,7 +107,7 @@ void simulate_rollouts(Board &board, std::vector<UndoState>& undo_stack, Color c
         if (prev_move != -1){
             // Rollout heuristic 1: if the last move left itself in 1-liberty atari, capture it
             int16_t pos_lib = board.get_only_lib(prev_move);
-            if (pos_lib != -1 && !board.is_eye(pos_lib, curr_turn)){
+            if (pos_lib != -1){
                 MoveState tmp = board.place_fast(pos_lib, curr_turn);
                 if (tmp.status == MoveStatus::Success){
                     if (is_bad_self_atari(board, pos_lib, *tmp.undo_state)) {
