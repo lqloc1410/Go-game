@@ -3,6 +3,7 @@
 #include <cmath>
 #include <algorithm>
 #include "ui/theme.hpp"
+#include "ui/stonestyle.hpp"
 
 // AI-assisted: see AI43, AI44
 
@@ -39,15 +40,6 @@ namespace {
             case boardTheme::zen: return "Zen";
             case boardTheme::sumie:      return "Sumi-e";
             case boardTheme::dark:       return "Dark mode";
-        }
-        return "Zen";
-    }
-
-    const char* stoneName(stoneStyle s) {
-        switch (s) {
-            case stoneStyle::zen:       return "Zen";
-            case stoneStyle::sumie: return "Sumi-e";
-            case stoneStyle::dark:        return "Dark";
         }
         return "Zen";
     }
@@ -113,7 +105,7 @@ void menuView::refreshSettingsLabels() {
     settingsBtns[0].setLabel(std::string("Background Music: ") + (cfg.bgmOn ? "ON" : "OFF"));
     settingsBtns[1].setLabel(std::string("Sound Effects: ") + (cfg.sfxOn ? "ON" : "OFF"));
     settingsBtns[2].setLabel(std::string("Board Theme: ") + themeName(cfg.theme));
-    settingsBtns[3].setLabel(std::string("Stone Style: ") + stoneName(cfg.stones));
+    settingsBtns[3].setLabel(std::string("Stone Style: ") + stoneStyleName(cfg.stones));
     settingsBtns[4].setLabel(std::string("Rule Set: ") + ruleName(cfg.rules));
 }
 
@@ -129,7 +121,6 @@ void menuView::onSettingsClick(int i) {
             break;
         case 2: // Cycle Board Theme
             cfg.theme = static_cast<boardTheme>((static_cast<int>(cfg.theme) + 1) % 3);
-            cfg.stones = static_cast<stoneStyle>(static_cast<int>(cfg.theme));
             settingsChanged = true;
             break;
         case 3: // Cycle Stone Style

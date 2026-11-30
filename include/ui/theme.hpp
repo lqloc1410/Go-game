@@ -67,10 +67,6 @@ public:
     void loadChoice(const std::string& path = "");
     void saveChoice(const std::string& path = "") const;
     
-    const theme& stones() const {
-        return themes_[static_cast<int>(stoneId_)]; }
-        themeID stoneId() const { return stoneId_; }
-        void setStoneStype(themeID id) { stoneId_ = id; }
     
 private:
     themeManager();
@@ -84,7 +80,6 @@ private:
     std::vector<std::function<void(const theme&)>> listeners_;
     themeID id_ = themeID::zen;
     unsigned version_ = 1;
-    themeID stoneId_ = themeID::zen;
 
     static std::filesystem::path defaultThemeConfigPath() {
     #ifdef GO_PROJECT_ROOT

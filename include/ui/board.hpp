@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 #include "ui/theme.hpp"
+#include "ui/stonestyle.hpp"
 
 struct GridPos { int x, y; };
 
@@ -29,7 +30,12 @@ public:
               std::optional<GridPos> lastMove = std::nullopt,
               const std::function<bool(int, int)>& isDead = nullptr,
               const std::function<int(int, int)>& territoryAt = nullptr) const;
-
+    void setStoneStyle(stoneStyle s) {
+        if (s != style_) {
+            style_ = s;
+            stonesDirty_ = true;
+        }
+    }
 private:
     void recompute();
     void rebuildStatic() const;
@@ -54,4 +60,11 @@ private:
     mutable std::vector<fading> fading_;
     mutable sf::Clock animClock_;
     mutable bool animPrimed_ = false;
+
+    void rebuildStones() const;
+    mutable sf::RenderTexture stoneTex_[2];
+    mutable bool stonesDirty_ = true;
+    mutable unsigned stoneVersion_ = 0;
+    mutable unsigned stonePx_ = 0;
+    stoneStyle style_ = stoneStyle::classic;
 };

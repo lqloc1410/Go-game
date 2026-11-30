@@ -64,7 +64,7 @@ themeManager::themeManager() {
 
 void themeManager::ensureLoaded(int i) {
     Resources& r = res_[i];
-    if (r.loaded) return;                                        // images are loaded once, on first use
+    if (r.loaded) return;                 
     r.loaded = true;
     const theme& t = themes_[i];
     r.menuOk  = std::filesystem::exists(t.menuBg)  && r.menuBg.loadFromFile(t.menuBg);
@@ -93,37 +93,17 @@ void themeManager::set(themeID id) {
 }
 
 void themeManager::loadChoice(const std::string& path) {
-    std::filesystem::path p = path.empty() ? defaultThemeConfigPath() : std::filesystem::path(path);
-    std::ifstream in(p);
-    if (!in) {
-        saveChoice(p.string()); // creates data/ and writes default theme (zen / zen)
-        return;
-    }
-    std::string boardName, stoneName;
+    std::ifstream in(path);
+    std::string boardName;
     if (!(in >> boardName)) return;
-    if (!(in >> stoneName)) stoneName = boardName;
-
-    auto find = [&](const std::string& n, themeID& out) {
-        for (const theme& t : themes_)
-            if (t.name == n) {
-                out = t.id;
-                return true;
+    for (const theme& t : themes_)
+            if (t.name == boardName) {
+               set(t.id);
+               return;
             }
-        return false;
-    };
-    themeID id = id_;
-    if (find(boardName, id)) set(id);
-    id = id_;
-    if (find(stoneName, id)) stoneId_ = id;
 }
 
 void themeManager::saveChoice(const std::string& path) const {
-    std::filesystem::path p = path.empty() ? defaultThemeConfigPath() : std::filesystem::path(path);
-    std::error_code ec;
-    if (p.has_parent_path()) {
-        std::filesystem::create_directories(p.parent_path(), ec);
-    }
-    std::ofstream out(p);
-    if (!out) return;
-    out << current().name << "\n" << stones().name << "\n";
+    std::ofstream out(path);
+    out << current().name << "\n";
 }
