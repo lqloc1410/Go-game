@@ -93,7 +93,7 @@ public:
         if (phase() != Phase::Marking) return false;
         clearDeadStones();
         scoreConfirmed_ = false;
-        return game_.undo();
+        return undo() && undo();
     }
     void syncPhase() {
         if (!isGameOver()) scoreConfirmed_ = false;
