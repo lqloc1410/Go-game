@@ -106,7 +106,7 @@ int main() {
     sf::RectangleShape divider({440.f, 2.f});
     divider.setOrigin(220.f, 1.f);
     divider.setPosition(575.f, 395.f);
-\    
+    
     bool over = false;
     bool viewingFinalBoard = false;
     bool isAI = false;
@@ -233,11 +233,12 @@ int main() {
     });
 
     cfg.theme = static_cast<boardTheme>(static_cast<int>(themes.currentId()));
-    cfg.stones = static_cast<stoneStyle>(static_cast<int>(themes.stoneId()));
+    cfg.stones = loadStoneStyle();
 
     auto applySettings = [&] {
         themes.set(static_cast<themeID>(static_cast<int>(cfg.theme)));
-        themes.setStoneStype(static_cast<themeID>(static_cast<int>(cfg.stones)));
+        board.setStoneStyle(cfg.stones);
+        saveStoneStyle(cfg.stones);
         audio.setMusicOn(cfg.bgmOn);
         audio.setSfxVolume(cfg.sfxOn ? 70.f : 0.f);
         themes.saveChoice();

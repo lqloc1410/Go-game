@@ -1,4 +1,5 @@
 #pragma once
+#include "ui/stonestyle.hpp"
 // AI-assisted: see AI43, AI44
 
 enum class gameMode { PvP, PvAI };
@@ -6,7 +7,6 @@ enum class difficulty { Easy, Medium, Hard };
 
 enum class ruleSet { Chinese, Japanese, AGA };
 enum class boardTheme { zen, sumie, dark };   // placeholder themes
-enum class stoneStyle { zen, sumie, dark }; // placeholder styles
 
 inline float defaultKomi(ruleSet r) {
     switch (r) {
@@ -28,7 +28,7 @@ struct gameCfg {
     bool bgmOn = true;
     bool sfxOn = true;
     boardTheme theme = boardTheme::zen;
-    stoneStyle stones = stoneStyle::zen;
+    stoneStyle stones = stoneStyle::classic;
     ruleSet rules = ruleSet::Chinese;
 
     void setRuleSet(ruleSet r) {
@@ -40,7 +40,7 @@ struct gameCfg {
         bgmOn = true;
         sfxOn = true;
         theme = boardTheme::zen;
-        stones = stoneStyle::zen;
+        stones = stoneStyle::classic;
         rules = ruleSet::Chinese;
     }
 };

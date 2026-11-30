@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <iostream>
 
 namespace {
 constexpr float kFadeSeconds = 0.15f;
@@ -31,12 +32,14 @@ void BoardView::setBoardSize(int n) {
     recompute(); 
     staticDirty_ = true; 
     resetAnimation(); 
+    stonesDirty_ = true;
 }
 void BoardView::setLayout(sf::Vector2f origin, float pixelSize) {
     origin_ = origin; 
     size_ = pixelSize; 
     recompute(); 
     staticDirty_ = true;
+    stonesDirty_ = true;
 }
 void BoardView::resetAnimation() { 
     prev_.clear(); 
@@ -118,51 +121,182 @@ void BoardView::rebuildStatic() const {
     themeVersion_ = tm.version();
 }
 
-void BoardView::drawStone(sf::RenderTarget& t, sf::Vector2f p, int who, float a01, float scale) const {
-    const theme& th = themeManager::instance().stones();
-    const bool black = (who == 1);
-    const float r  = cell_ * 0.46f * scale;
+void classic(sf::RenderTarget& t, sf::Vector2f c, float r, bool black, const theme& th) {
     const float rw = std::min(th.rimWidth, r * 0.3f);
-    const float rd = r - rw;                                                 // disc radius; the rim adds rw outside
-    auto fade = [&](sf::Color c) { c.a = static_cast<sf::Uint8>(c.a * a01); return c; };
-
-    sf::CircleShape disc(rd);
+    const float rd = r - rw;
+    sf::CircleShape disc(rd, 48);
     disc.setOrigin(rd, rd);
 
-    if (a01 > 0.99f && th.shadowAlpha > 0.f) {                               // drop shadow (none on the ghost)
-        disc.setPosition(p.x + r * 0.10f, p.y + r * 0.14f);
+    if (th.shadowAlpha > 0.f) {
+        disc.setPosition(c.x + r * 0.10f, c.y + r * 0.14f);
         disc.setFillColor(sf::Color(0, 0, 0, static_cast<sf::Uint8>(th.shadowAlpha)));
         t.draw(disc);
     }
-    disc.setPosition(p);                                                     // base disc in the shade colour, with the rim
-    disc.setFillColor(fade(black ? th.blackShade : th.whiteShade));
+    disc.setPosition(c);
+    disc.setFillColor(black ? th.blackShade : th.whiteShade);
     disc.setOutlineThickness(rw);
-    disc.setOutlineColor(fade(black ? th.blackRim : th.whiteRim));
+    disc.setOutlineColor(black ? th.blackRim : th.whiteRim);
     t.draw(disc);
 
-    const float ir = rd * 0.90f;                   
-    sf::CircleShape inner(ir);
+    const float ir = rd * 0.9f;
+    sf::CircleShape inner(ir, 48);
     inner.setOrigin(ir, ir);
-    inner.setPosition(p.x - rd * 0.07f, p.y - rd * 0.07f);
-    inner.setFillColor(fade(black ? th.blackFill : th.whiteFill));
+    inner.setPosition(c.x - rd * 0.07f, c.y - rd * 0.07);
+    inner.setFillColor(black ? th.blackFill : th.whiteFill);
     t.draw(inner);
 
-    const float hr = rd * 0.28f;                                             // soft highlight (shell / lacquer sheen)
-    sf::CircleShape hl(hr);
+    const float hr = rd * 0.28f;
+    sf::CircleShape hl(hr, 32);
     hl.setOrigin(hr, hr);
-    hl.setPosition(p.x - rd * 0.33f, p.y - rd * 0.33f);
-    hl.setFillColor(fade(black ? th.blackHighlight : th.whiteHighlight));
+    hl.setPosition(c.x - rd * 0.33f, c.y - rd * 0.33f);
+    hl.setFillColor(black ? th.blackHighlight : th.whiteHighlight);
     t.draw(hl);
 
-    if (th.inkLines && a01 > 0.99f) {                                        // Sumi-e: faint ink bleed around the stone
-        sf::CircleShape bleed(r + 1.5f);
+    if (th.inkLines) {
+        sf::CircleShape bleed(r + 1.5f, 48);
         bleed.setOrigin(r + 1.5f, r + 1.5f);
-        bleed.setPosition(p);
+        bleed.setPosition(c);
         bleed.setFillColor(sf::Color::Transparent);
-        bleed.setOutlineThickness(2.f);
         bleed.setOutlineColor(withAlpha(black ? th.blackRim : th.whiteRim, 55));
+        bleed.setOutlineThickness(2.f);
         t.draw(bleed);
     }
+}
+
+void glass(sf::RenderTarget& t, sf::Vector2f c, float r, bool black) {
+    auto disc = [&](sf::Vector2f p, float rad, sf::Color col, float sy = 1.f) {
+        sf::CircleShape s(rad, 64);
+        s.setOrigin(rad, rad);
+        s.setScale(1.f, sy);
+        s.setPosition(p);
+        s.setFillColor(col);
+        t.draw(s);
+    };
+    auto arc = [&](float rr, float a0, float a1, float width, sf::Color col) {
+        const int n = 28;
+        sf::VertexArray va(sf::TriangleStrip, 2 * (n+1));
+        for (int i = 0; i <= n; i++) {
+            const float a = (a0 + (a1 - a0) * i / n) * 3.14f/180.f;
+            sf::Color cc = col;
+            cc.a = static_cast<sf::Uint8>(col.a * std::sin(3.14*i/n));
+            va[2 * i] = sf::Vertex({c.x + std::cos(a) * (rr - width / 2.f), c.y + std::sin(a) * (rr - width / 2.f)}, cc);
+            va[2 * i + 1] = sf::Vertex({c.x + std::cos(a) * (rr + width / 2.f), c.y + std::sin(a) * (rr + width / 2.f)}, cc);
+        }
+        t.draw(va);
+    };
+    const sf::Color edge = black ? sf::Color(12, 13, 15) : sf::Color(159, 162, 166);
+    const sf::Color inner = black ? sf::Color(74, 79, 89) : sf::Color(255, 255, 255);
+
+    //2 shadow layers
+    disc({c.x + r * 0.10f, c.y + r * 0.16f}, r * 1.04f, sf::Color(0, 0, 0, 26));
+    disc({c.x + r * 0.10f, c.y + r * 0.16f}, r * 0.98f, sf::Color(0, 0, 0, 48));
+    
+    //gradient
+    const int steps = 10;                                       
+    for (int i = 0; i <= steps; ++i) {
+        const float k = static_cast<float>(i) / steps;
+        const float shift = r * 0.16f * k;
+        disc({c.x - shift, c.y - shift}, r * (1.f - 0.80f * k), mixColor(edge, inner, std::pow(k, 0.8f)));
+    }
+
+    //upper-half sheen
+    disc({c.x - r * 0.02f, c.y - r * 0.40f}, r * 0.62f, sf::Color(255, 255, 255, black ? 60 : 130), 0.50f);
+    disc({c.x - r * 0.10f, c.y - r * 0.45f}, r * 0.44f, sf::Color(255, 255, 255, black ? 85 : 170), 0.42f);
+
+    //lower-right light
+    arc(r * 0.86f, 15.f, 105.f, r * 0.08f, black ? sf::Color(153, 162, 176, 120) : sf::Color(255, 255, 255, 190));
+    //upper-left edge reflection
+    arc(r * 0.92f, 195.f, 265.f, r * 0.045f, sf::Color(255, 255, 255, black ? 120 : 200)); 
+
+    //sparkle blink blink
+    disc({c.x - r * 0.36f, c.y - r * 0.42f}, r * 0.11f,  sf::Color(255, 255, 255, 245));  
+    disc({c.x + r * 0.31f, c.y + r * 0.36f}, r * 0.045f, sf::Color(255, 255, 255, 190));  
+
+}
+
+constexpr bool kPixelFace = true;
+void pixel(sf::RenderTarget& t, sf::Vector2f c, float r, bool black) {
+    const int cells = (r < 14.f) ? 9 : (r < 26.f ? 11 : 13);
+    const float ps = 2.f * r / cells;
+    const float half = cells / 2.f;
+    const int mid = cells / 2;
+
+    auto inside = [&](int i, int j) {
+        if (i < 0 || j < 0 || i >= cells || j >= cells) return false;
+        const float dx = i + 0.5f - half, dy = j + 0.5f - half;
+        return std::sqrt(dx*dx + dy*dy) <= half - 0.3f;
+    };
+    const sf::Color outline = black ? sf::Color(12, 12, 18) : sf::Color(52, 46, 60);
+    const sf::Color fill = black ? sf::Color(60, 61, 71) : sf::Color(244, 246, 252);
+    const sf::Color shade = black ? sf::Color(34, 35, 41) : sf::Color(196, 202, 220);
+    const sf::Color shine = black ? sf::Color(188, 193, 194) : sf::Color(255, 255, 255);
+
+    auto px = [&](int i, int j, sf::Color col) {
+        const float x0 = c.x + (i - half) * ps, y0 = c.y + (j - half) * ps;
+        const float x1 = c.x + (i + 1 - half) * ps, y1 = c.y + (j + 1 - half) * ps;
+        sf::RectangleShape sq({x1 - x0 + 0.4f, y1 - y0 + 0.4f});
+        sq.setPosition(x0, y0);
+        sq.setFillColor(col);
+        t.draw(sq);
+    };
+
+    for (int j = 0; j < cells; j++) {
+        for (int i = 0; i < cells; i++) {
+            if (!inside(i, j)) continue;
+            const bool edge = !inside(i-1, j) || !inside(i+1, j) || !inside(i, j-1) || !inside(i, j+1);
+            sf::Color col = fill;
+            if (edge) col = outline;
+            else if ((i - mid) + (j - mid) >= cells / 4 + 1) col = shade;
+            px(i, j, col);
+        }
+
+        px(mid - 2, mid - 2, shine);
+        //upper-left shiny pixels
+        if (cells >= 11) {
+            px(mid - 2, mid - 3, shine);
+            px(mid - 3, mid - 2, shine);
+        }
+    }
+}
+
+void BoardView::rebuildStones() const {
+    themeManager& tm = themeManager::instance();
+    const theme& th = tm.current();
+    const float r = cell_ * 0.46f;
+    const float side = 2.6f * r;
+    stonePx_ = static_cast<unsigned>(std::ceil(side * kSuperSample));
+    const float L = static_cast<float>(stonePx_) / kSuperSample;
+
+    for (int k = 0; k < 2; k++) {
+        sf::RenderTexture& rt = stoneTex_[k];
+        if (!rt.create(stonePx_, stonePx_)) continue;
+        rt.setSmooth(style_ != stoneStyle::cartoon);
+        rt.setView(sf::View(sf::FloatRect(0.f, 0.f, L, L)));
+        rt.clear(sf::Color::Transparent);
+        const sf::Vector2f c(L/2.f, L/2.f);
+        switch (style_) {
+            case stoneStyle::glass: glass(rt, c, r, k == 0); break;
+            case stoneStyle::cartoon: pixel(rt, c, r, k == 0); break;
+            default: classic(rt, c, r, k == 0, th); break;
+        }
+        rt.display();
+    }
+    stonesDirty_ = false;
+    stoneVersion_ = tm.version();
+}
+
+void BoardView::drawStone(sf::RenderTarget& t, sf::Vector2f p, int who, float a01, float scale) const {
+    if (stonesDirty_ || stoneVersion_ != themeManager::instance().version()) rebuildStones();
+    sf::Sprite s(stoneTex_[who == 1 ? 0 : 1].getTexture());
+    s.setOrigin(stonePx_/2.f, stonePx_/2.f);
+    s.setScale(scale / kSuperSample, scale / kSuperSample);
+    s.setPosition(p);
+    const sf::Uint8 v = static_cast<sf::Uint8>(255.f * std::clamp(a01, 0.f, 1.f));
+    s.setColor(sf::Color(v, v, v, v));
+    sf::RenderStates rs;
+    rs.blendMode = sf::BlendMode(sf::BlendMode::One, sf::BlendMode::OneMinusSrcAlpha, sf::BlendMode::Add,
+                                sf::BlendMode::One, sf::BlendMode::OneMinusSrcAlpha, sf::BlendMode::Add);
+    t.draw(s, rs);
 }
 
 void BoardView::draw(sf::RenderWindow& w, const std::function<int(int, int)>& stoneAt, 
