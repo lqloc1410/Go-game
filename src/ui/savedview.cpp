@@ -101,7 +101,7 @@ void savedView::draw(sf::RenderWindow& w) {
 
     if (total > kRows)
         textCentered(w, "Showing " + std::to_string(first_ + 1) + "-" + std::to_string(std::min(first_ + kRows, total)) +
-                        " of " + std::to_string(total) + "  (mouse wheel to scroll)", fonts_.body, 16, {575.f, 695.f}, muted);
+                        " of " + std::to_string(total) + "  (mouse wheel to scroll)", fonts_.body, 16, {575.f, 675.f}, muted);
     if (!notice_.empty()) textCentered(w, notice_, fonts_.body, 20, {575.f, 665.f}, th.accent);
 
     browse_.draw(w);
