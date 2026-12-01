@@ -133,11 +133,11 @@ int main() {
         return game.isDeadStone(x, y);
     };
 
-    auto toAIDiff = [](difficulty d) {
+    auto toAIDiff = [](Difficulty d) {
         switch (d) {
-            case difficulty::Easy:   return AIDifficulty::Easy;
-            case difficulty::Medium: return AIDifficulty::Medium;
-            case difficulty::Hard:   return AIDifficulty::Hard;
+            case Difficulty::Easy:   return AIDifficulty::Easy;
+            case Difficulty::Medium: return AIDifficulty::Medium;
+            case Difficulty::Hard:   return AIDifficulty::Hard;
         }
         return AIDifficulty::Easy;
     };

@@ -194,7 +194,7 @@ void menuView::onClick(int i) {
         case page::Difficulty:
             if (i == 3) page = page::Mode;
             else {
-                cfg.difficulty = static_cast<difficulty>(i);
+                cfg.difficulty = static_cast<Difficulty>(i);
                 page = page::boardSize;
             }
             break;
