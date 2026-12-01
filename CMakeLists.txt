@@ -115,7 +115,7 @@ target_link_libraries(GoCore PUBLIC
     Threads::Threads
     $<$<PLATFORM_ID:Windows>:comdlg32>
 )
-target_compile_definitions(GoCore PRIVATE GO_PROJECT_ROOT="${CMAKE_SOURCE_DIR}")
+target_compile_definitions(GoCore PUBLIC GO_PROJECT_ROOT="${CMAKE_SOURCE_DIR}")
 
 function(add_go_program e)
     add_executable(${e} src/${e}.cpp)

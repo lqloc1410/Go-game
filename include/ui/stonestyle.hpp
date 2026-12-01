@@ -1,4 +1,5 @@
 #pragma once
+#include <filesystem>
 #include <fstream>
 #include <string>
 
@@ -14,12 +15,27 @@ inline const char* stoneStyleName(stoneStyle s) {
     return "Classic";
 }
 
-inline stoneStyle loadStoneStyle(const std::string& path = "stone.cfg") {
-    std::ifstream in(path);
+static std::filesystem::path defaultStoneTypeConfigPath() {
+    #ifdef GO_PROJECT_ROOT
+        std::filesystem::path root(GO_PROJECT_ROOT);
+        if (std::filesystem::exists(root)) {
+            return root / "data" / "stone.cfg"; 
+        }
+    #endif
+        return std::filesystem::path("data") / "stone.cfg";
+    }
+
+inline stoneStyle loadStoneStyle(const std::string& path = "") {
+    std::filesystem::path target = path.empty() ? defaultStoneTypeConfigPath() : std::filesystem::path(path);
+    std::ifstream in(target);
     int v = 0;
     if (in >> v && v >= 0 && v < kStoneStyleCount) return static_cast<stoneStyle>(v);
     return stoneStyle::classic;
 }
-inline void saveStoneStyle(stoneStyle s, const std::string& path = "stone.cfg") {
-    std::ofstream(path) << static_cast<int>(s) << "\n";
+inline void saveStoneStyle(stoneStyle s, const std::string& path = "") {
+    std::filesystem::path target = path.empty() ? defaultStoneTypeConfigPath() : std::filesystem::path(path);
+    if (target.has_parent_path()) {
+        std::filesystem::create_directories(target.parent_path());
+    }
+    std::ofstream(target) << static_cast<int>(s) << "\n";
 }

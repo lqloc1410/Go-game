@@ -93,17 +93,23 @@ void themeManager::set(themeID id) {
 }
 
 void themeManager::loadChoice(const std::string& path) {
-    std::ifstream in(path);
+    std::filesystem::path target = path.empty() ? defaultThemeConfigPath() : std::filesystem::path(path);
+    std::ifstream in(target);
     std::string boardName;
     if (!(in >> boardName)) return;
-    for (const theme& t : themes_)
-            if (t.name == boardName) {
-               set(t.id);
-               return;
-            }
+    for (const theme& t : themes_) {
+        if (t.name == boardName) {
+            set(t.id);
+            return;
+        }
+    }
 }
 
 void themeManager::saveChoice(const std::string& path) const {
-    std::ofstream out(path);
+    std::filesystem::path target = path.empty() ? defaultThemeConfigPath() : std::filesystem::path(path);
+    if (target.has_parent_path()) {
+        std::filesystem::create_directories(target.parent_path());
+    }
+    std::ofstream out(target);
     out << current().name << "\n";
 }
