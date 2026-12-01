@@ -99,6 +99,9 @@ set(SOURCES
     src/GameParser.cpp
     src/AI.cpp
     src/ui/theme.cpp
+    src/ui/filedialog.cpp
+    src/ui/savedview.cpp
+    src/ui/savestore.cpp
 )
 
 add_library(GoCore STATIC ${SOURCES})
@@ -110,6 +113,7 @@ target_link_libraries(GoCore PUBLIC
     sfml-system
     sfml-audio
     Threads::Threads
+    $<$<PLATFORM_ID:Windows>:comdlg32>
 )
 target_compile_definitions(GoCore PRIVATE GO_PROJECT_ROOT="${CMAKE_SOURCE_DIR}")
 
