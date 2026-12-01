@@ -16,6 +16,9 @@
 #include "ui/menu.hpp"
 #include "ui/render.hpp"
 #include "ui/theme.hpp"
+#include "ui/filedialog.hpp"
+#include "ui/savestore.hpp"
+#include "ui/savedview.hpp"
 
 static std::string marginText(double s) {
     std::ostringstream os;
@@ -69,9 +72,13 @@ int main() {
     sf::RectangleShape dim({1150.f, 800.f});
     dim.setFillColor(sf::Color(0, 0, 0, 75));
 
+    std::string currentSavePath;
+    bool hasSaveFile = std::filesystem::exists(savestore::autosavePath());
+    savedView saved(fonts);
+
     // AI-assisted: see AI43, AI44
 
-    enum class screen { Menu, Game, GameOver, Settings, Placeholder}; //Placeholder is temporary for Saved game and Settings
+    enum class screen { Menu, Game, GameOver, Settings, Saved, Placeholder}; //Placeholder is temporary for Saved game and Settings
     screen screen = screen::Menu;
     std::string placeholderTitle;
     bool gameStarted = false;
@@ -182,6 +189,52 @@ int main() {
 
     // Báo kết quả đúng một lần khi ván vừa kết thúc
     
+    auto autosave = [&] {
+        if (gameStarted && !game.isGameOver() && game.save(savestore::autosavePath())) hasSaveFile = true;
+    };
+
+    auto loadGame = [&](const std::string& path) -> bool {
+        waitForAI();                                    // the AI thread must not finish on the old position
+        if (!game.load(path)) { hud.push("Could not load " + savestore::fileName(path)); return false; }
+        board.setBoardSize(game.size());                // new size + clears the capture animations
+        board.setHover(std::nullopt);
+        board.resetAnimation();
+        viewingFinalBoard = false;
+        over = game.isGameOver();
+        prevPhase = game.phase();
+        gameStarted = true;
+        syncAIFromGame();                               // PvP or vs AI (and the AI's color) come from the file
+        currentSavePath = (path == savestore::autosavePath()) ? "" : path;
+        screen = screen::Game;
+        hud.push("Loaded " + savestore::fileName(path));
+        return true;
+    };
+
+    auto saveGame = [&](bool saveAs) {
+        if (!gameStarted) { hud.push("Nothing to save yet."); return; }
+        std::string path = currentSavePath;
+        if (saveAs || path.empty()) {
+            if (fileDialogAvailable()) {
+                auto picked = pickSaveFile(reinterpret_cast<void*>(window.getSystemHandle()),
+                                        savestore::savesDir(), savestore::defaultName(game.size()));
+                if (!picked) return;                    // cancelled
+                path = *picked;
+            } else {
+                path = savestore::savesDir() + "/" + savestore::defaultName(game.size());
+            }
+        }
+        path = savestore::withExtension(path);
+        if (game.save(path)) { currentSavePath = path; hud.push("Saved " + savestore::fileName(path)); }
+        else hud.push("Save failed! Try again.");
+    };
+
+    auto loadFromDialog = [&] {
+        waitForAI();
+        if (!fileDialogAvailable()) { saved.refresh(); screen = screen::Saved; return; }   // no native dialog: use the list
+        if (auto picked = pickOpenFile(reinterpret_cast<void*>(window.getSystemHandle()), savestore::savesDir()))
+            loadGame(*picked);
+    };
+
     auto checkEnd = [&] {
         
 
@@ -211,7 +264,6 @@ int main() {
     };
 
     sf::Clock clock;
-    bool hasSaveFile = std::filesystem::exists("./data/save.sgf");
 
     auto makeHudStates = [&] {
         const bool playing = (game.phase() == Phase::Playing);
@@ -221,7 +273,7 @@ int main() {
             playing && !aiThinking,                     // canUndo
             playing && !aiThinking,                     // canRedo
             gameStarted && !aiThinking,                 // canSave
-            hasSaveFile && !aiThinking,                 // canLoad
+            !aiThinking,                                // canLoad
             gameStarted && !aiThinking,                 // canReset
             true                                        // canMenu
         };
@@ -268,9 +320,10 @@ int main() {
                         startNewGame();
                         break;
                     case menuAction::resume:
-                        if (gameStarted){
+                        if (gameStarted)
                             screen = screen::Game;
-                        }else {
+                        else if (!loadGame(savestore::autosavePath())) screen = screen::Menu;
+                        /*else {
                             waitForAI();
                             if (game.load()) {
                                 screen = screen::Game;
@@ -282,11 +335,11 @@ int main() {
                                 syncAIFromGame();
                             }
                             else screen = screen::Menu;
-                        }
+                        }*/
                         break;
                     case menuAction::openSaved: 
-                        placeholderTitle = "Saved game";
-                        screen = screen::Placeholder;
+                        saved.refresh();
+                        screen = screen::Saved;
                         break;
                     case menuAction::Settings:
                         placeholderTitle = "Settings";
@@ -296,6 +349,21 @@ int main() {
                         break;
                 }
                 continue;
+            }
+            if (screen == screen::Saved) {
+            switch (saved.handleEvent(e, mouse)) {
+                case savedAction::Load:
+                    if (!loadGame(saved.chosenPath())) saved.setNotice("Could not load that file");
+                    break;
+                case savedAction::Browse: 
+                    loadFromDialog();
+                    break;
+                case savedAction::Back: 
+                    screen = screen::Menu;
+                    break;
+                case savedAction::None: break;
+            }
+            continue;
             }
 
             if (screen == screen::Placeholder) {
@@ -410,18 +478,13 @@ int main() {
                             if (game.phase() == Phase::Playing && !aiThinking) performRedo();
                             break;
                         case hudAction::Save:
-                            if (game.save()) {
-                                hud.push("Game saved!");
-                                hasSaveFile = true;
-                            } 
-                            else {
-                                hud.push("Save failed! Try again.");
-                            }
+                            saveGame(false);
                             break;
                         case hudAction::Load:
+                            loadFromDialog();
                             // mchau pls add this when you have time    
 
-                            hud.push("Load not implemented yet.");
+                            //hud.push("Load not implemented yet.");
                             /*if (game.load()) {
                                 board.setBoardSize(game.size());
                                 board.setHover(std::nullopt);
@@ -448,9 +511,7 @@ int main() {
                         case hudAction::Menu:
                             waitForAI();
                             screen = screen::Menu;
-                            if (!game.isGameOver() && game.save()) {
-                                hasSaveFile = true;
-                            }
+                            autosave();
                             break;
                         case hudAction::None:
                             break;
@@ -462,10 +523,7 @@ int main() {
                     case sf::Keyboard::Escape: 
                         waitForAI();
                         screen = screen::Menu; 
-                        if (!game.isGameOver()) {
-                            game.save(); 
-                            hasSaveFile = true;
-                        }
+                        autosave();
                         break;
                     case sf::Keyboard::P: {
                         if (game.phase() == Phase::Playing && !aiThinking && !isAITurn()) {
@@ -499,11 +557,13 @@ int main() {
                         break;
                     case sf::Keyboard::S: 
                         if (aiThinking) break;
-                        if (game.save()) {
-                            hud.push("Game saved!"); 
-                            hasSaveFile = true;
-                        }
-                        else hud.push("Save failed! Try again."); 
+                        saveGame(e.key.shift); //save as (shift + S)
+                        break;
+                    case sf::Keyboard::L: 
+                        if (aiThinking) break;
+                        loadFromDialog();
+                        break;
+                    case sf::Keyboard::M:
                         break;
                     default: break;
                 }
@@ -553,6 +613,8 @@ int main() {
             goViewBtn.setHover(goViewBtn.contains(mouseNow));
             goMenuBtn.setHover(goMenuBtn.contains(mouseNow));
         }
+
+        if (screen == screen::Saved) saved.update(mouseNow);
         
         bool marking = (ph == Phase::Marking);
         resumeBtn.setHover(marking && resumeBtn.contains(mouseNow));
@@ -576,7 +638,7 @@ int main() {
             if (const sf::Texture* tex = themes.menuBg()) window.draw(coverSprite(*tex, 1150.f, 800.f));
             if (th.menuDimAlpha > 0) { dim.setFillColor(sf::Color(0, 0, 0, th.menuDimAlpha)); window.draw(dim); }
         }
-
+        
         switch (screen) { // AI-assisted: see AI43, AI44
             case screen::Menu: 
                 menu.draw(window);
@@ -586,6 +648,10 @@ int main() {
                 textCentered(window, placeholderTitle, fonts.title_bold, 48, {575.f, 250.f}, th.accent);
                 textCentered(window, "Coming soon", fonts.body, 26, {575.f, 340.f}, th.textPrimary);
                 textCentered(window, "(Press Esc to go back)", fonts.body, 26, {575.f, 380.f}, th.textPrimary);
+                break;
+            
+            case screen::Saved:
+                saved.draw(window);
                 break;
 
             case screen::Game: {

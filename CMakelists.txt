@@ -66,6 +66,9 @@ set (SOURCES
     src/GameParser.cpp
     src/AI.cpp
     src/ui/theme.cpp
+    src/ui/savestore.cpp
+    src/ui/filedialog.cpp
+    src/ui/savedview.cpp
 )
 
 add_library(GoCore STATIC ${SOURCES})
@@ -111,4 +114,5 @@ function(add_go_program e)
 endfunction()
 
 add_go_program(main)
-add_go_program(ui-dev)
+add_go_program(ui-dev
+    src/ui/filedialoc.cpp)

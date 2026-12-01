@@ -5,6 +5,8 @@
 #include "GameParser.hpp"
 #include "AI.hpp"
 #include <optional>
+#include <vector>
+#include "mode/moverecord.hpp"
 
 //enum class MoveResult { Ok, Occupied, Invalid, GameOver, OutOfBoard };
 
@@ -103,6 +105,25 @@ public:
     AISearchInput captureAIInput() const;
     int16_t computeAIMove(const Board& boardCopy, Color aiColor, MoveType lastType);
     MoveInfo applyAIMove(int16_t move_id);
+
+    //record
+    std::vector<moveRecord> moveRecords() const {
+        std::vector<moveRecord> out;
+        for (const UndoState& u : game_.get_history().get_history()) {
+            moveRecord r;
+            r.black = (u.color == Color::Black);
+            if (u.type == MoveType::Place && size_ > 0) {
+                r.x = u.id % size_;
+                r.y = u.id / size_;
+            }
+            else if (u.type == MoveType::Pass) r.pass = true;
+            else if (u.type == MoveType::Resign) r.resign = true;
+            else continue;
+            out.push_back(r);
+        }
+        return out;
+    }
+
 private:
     MoveType lastMoveType() const;
     bool finishLoad(bool status);

@@ -133,15 +133,22 @@ bool GameSession::finishLoad(bool status) {
     handicap = game_.get_history().get_handicap_cnt();
     ai_.set_difficulty(toAIDifficulty(game_.get_ai_difficulty()));
     ai_.reset();
+    scoreConfirmed_ = false;
     return true;
 }
 
 bool GameSession::load(const std::string& path) {
-    return finishLoad(game_.load_from_file(path));
+    Game candidate = game_;
+    if (!candidate.load_from_file(path)) return false;
+    game_ = std::move(candidate);
+    return finishLoad(true);
 }
 
 bool GameSession::load() {
-    return finishLoad(game_.load_from_file());
+Game candidate = game_;
+    if (!candidate.load_from_file()) return false;
+    game_ = std::move(candidate);
+    return finishLoad(true);
 }
 
 int GameSession::stoneAt(int x, int y) const {
