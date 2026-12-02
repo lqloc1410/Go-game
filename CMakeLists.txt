@@ -99,6 +99,9 @@ set(SOURCES
     src/GameParser.cpp
     src/AI.cpp
     src/ui/theme.cpp
+    src/ui/savedview.cpp 
+    src/ui/filedialog.cpp 
+    src/ui/savestore.cpp
 )
 
 add_library(GoCore STATIC ${SOURCES})

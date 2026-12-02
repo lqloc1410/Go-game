@@ -7,7 +7,7 @@
 #include "ui/button.hpp"
 #include "ui/fonts.hpp"
 
-enum class hudAction { None, Pass, Resign, Undo, Redo, Save, Load, Reset, Menu };
+enum class hudAction { None, Pass, Resign, Undo, Redo, Save, SaveAs, Reset, Menu };
 
 struct hudButtonStates {
     bool canPass   = false;
@@ -15,7 +15,7 @@ struct hudButtonStates {
     bool canUndo   = false;
     bool canRedo   = false;
     bool canSave   = false;
-    bool canLoad   = false;
+    bool canSaveAs   = false;
     bool canReset  = false;
     bool canMenu   = true;
 };

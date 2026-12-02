@@ -36,7 +36,11 @@ savedAction savedView::handleEvent(const sf::Event& e, sf::Vector2f mouse) {
         const int s = rowAt(mouse);
         if (s >= 0) {
             const savestore::info& it = items_[first_ + s];
-            if (it.valid) { chosen_ = it.path; notice_.clear(); return savedAction::Load; }
+            if (it.valid) { 
+                chosen_ = it.path; 
+                notice_.clear(); 
+                return savedAction::Load; 
+            }
             notice_ = it.name + " is not a readable game.";
         }
     }
@@ -94,6 +98,7 @@ void savedView::draw(sf::RenderWindow& w) {
                    std::to_string(it.moves) + " moves  |  " +
                    (it.vsAI ? "vs AI (" + it.difficulty + ")" : std::string("2 players")) + "  |  " + it.when;
         }
+        if (it.valid && it.external) info += " | in " + it.folder;
         put(info, left, c.y + 15.f, 16, muted, false);
 
         if (it.valid) put(it.result.empty() ? "In progress" : it.result, c.x + kRowW / 2.f - 18.f, c.y - 15.f, 18, th.accent, true);

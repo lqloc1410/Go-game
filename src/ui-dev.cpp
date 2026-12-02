@@ -73,7 +73,7 @@ int main() {
     dim.setFillColor(sf::Color(0, 0, 0, 75));
 
     std::string currentSavePath;
-    bool hasSaveFile = std::filesystem::exists(savestore::autosavePath());
+    bool hasSaveFile = !savestore::latestPath().empty();
     savedView saved(fonts);
 
     // AI-assisted: see AI43, AI44
@@ -172,8 +172,45 @@ int main() {
         }
     };
 
+    auto saveGame = [&](bool saveAs, bool quiet) -> bool {
+        if (!gameStarted) { 
+            if (!quiet) hud.push("Nothing to save yet."); 
+            return false; 
+        }
+        std::string path = currentSavePath;
+        if (saveAs) {
+            if (fileDialogAvailable()) {
+                auto picked = pickSaveFile(reinterpret_cast<void*>(window.getSystemHandle()),
+                                        savestore::savesDir(), savestore::defaultName(game.size()));
+                if (!picked) return false;                    // cancelled
+                path = *picked;
+            } 
+            else {
+                path = savestore::uniquePath(game.size());
+            }
+        }
+        else if (path.empty()) {
+            path = savestore::uniquePath(game.size());
+        }
+        path = savestore::withExtension(path);
+        if (!game.save(path)) { 
+            if (!quiet) hud.push("Save failed! Try again.");
+            return false; 
+        }
+        currentSavePath = path;
+        savestore::addRecent(path);
+        hasSaveFile = true;
+        if (!quiet) hud.push("Saved " + savestore::fileName(path));
+        return true;
+    }; 
+    auto autosave = [&] {
+        if (gameStarted && !game.isGameOver() && game.get_move_cnt() > 0) saveGame(false, true);
+    };   
+
     auto startNewGame = [&] {
         waitForAI();
+        autosave();
+        currentSavePath.clear(); //new game get new file
         game.newGame(cfg.boardSize, cfg.komi, cfg.handicap); //mchau nho implement handicaps nhe :3
         game.setAIConfig(cfg.mode == gameMode::PvAI, toAIDiff(cfg.difficulty), Color::White);
         syncAIFromGame();
@@ -187,12 +224,6 @@ int main() {
         board.resetAnimation();
     };
 
-    // Báo kết quả đúng một lần khi ván vừa kết thúc
-    
-    auto autosave = [&] {
-        if (gameStarted && !game.isGameOver() && game.save(savestore::autosavePath())) hasSaveFile = true;
-    };
-
     auto loadGame = [&](const std::string& path) -> bool {
         waitForAI();                                    // the AI thread must not finish on the old position
         if (!game.load(path)) { hud.push("Could not load " + savestore::fileName(path)); return false; }
@@ -204,28 +235,11 @@ int main() {
         prevPhase = game.phase();
         gameStarted = true;
         syncAIFromGame();                               // PvP or vs AI (and the AI's color) come from the file
-        currentSavePath = (path == savestore::autosavePath()) ? "" : path;
+        currentSavePath = path;
+        savestore::addRecent(path);
         screen = screen::Game;
         hud.push("Loaded " + savestore::fileName(path));
         return true;
-    };
-
-    auto saveGame = [&](bool saveAs) {
-        if (!gameStarted) { hud.push("Nothing to save yet."); return; }
-        std::string path = currentSavePath;
-        if (saveAs || path.empty()) {
-            if (fileDialogAvailable()) {
-                auto picked = pickSaveFile(reinterpret_cast<void*>(window.getSystemHandle()),
-                                        savestore::savesDir(), savestore::defaultName(game.size()));
-                if (!picked) return;                    // cancelled
-                path = *picked;
-            } else {
-                path = savestore::savesDir() + "/" + savestore::defaultName(game.size());
-            }
-        }
-        path = savestore::withExtension(path);
-        if (game.save(path)) { currentSavePath = path; hud.push("Saved " + savestore::fileName(path)); }
-        else hud.push("Save failed! Try again.");
     };
 
     auto loadFromDialog = [&] {
@@ -322,7 +336,10 @@ int main() {
                     case menuAction::resume:
                         if (gameStarted)
                             screen = screen::Game;
-                        else if (!loadGame(savestore::autosavePath())) screen = screen::Menu;
+                        else {
+                            const std::string latest = savestore::latestPath();
+                            if (latest.empty() || !loadGame(latest)) screen = screen::Menu;
+                        }
                         /*else {
                             waitForAI();
                             if (game.load()) {
@@ -478,10 +495,11 @@ int main() {
                             if (game.phase() == Phase::Playing && !aiThinking) performRedo();
                             break;
                         case hudAction::Save:
-                            saveGame(false);
+                            saveGame(false, false);
                             break;
-                        case hudAction::Load:
-                            loadFromDialog();
+                        case hudAction::SaveAs:
+                            saveGame(true, false); 
+                            break;
                             // mchau pls add this when you have time    
 
                             //hud.push("Load not implemented yet.");
@@ -499,9 +517,11 @@ int main() {
                             else {
                                 hud.push("Load failed! No valid save found.");
                             }*/
-                            break;
+
                         case hudAction::Reset:
                             waitForAI();
+                            autosave();
+                            currentSavePath.clear();
                             game.newGame();
                             viewingFinalBoard = false;
                             over = false;
@@ -545,6 +565,8 @@ int main() {
                     case sf::Keyboard::N: 
                         if (aiThinking) break;
                         waitForAI();
+                        autosave();
+                        currentSavePath.clear();
                         game.newGame(); 
                         viewingFinalBoard = false;
                         over = false;
@@ -557,7 +579,7 @@ int main() {
                         break;
                     case sf::Keyboard::S: 
                         if (aiThinking) break;
-                        saveGame(e.key.shift); //save as (shift + S)
+                        saveGame(e.key.shift, false); //save as (shift + S)
                         break;
                     case sf::Keyboard::L: 
                         if (aiThinking) break;

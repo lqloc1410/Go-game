@@ -18,7 +18,7 @@ namespace {
         { hudAction::Undo,   "Undo (LArr)"   },
         { hudAction::Redo,   "Redo (RArr)"   },
         { hudAction::Save,   "Save (S)"   },
-        { hudAction::Load,   "Load (L)"   },
+        { hudAction::SaveAs,   "Save As"   },
         { hudAction::Reset,  "Reset (N)"  },
         { hudAction::Menu,   "Menu (Esc)"   },
     }};
@@ -71,7 +71,7 @@ void hudView::updateButtons(sf::Vector2f mouse, float panelX, const hudButtonSta
         states.canUndo,
         states.canRedo,
         states.canSave,
-        states.canLoad,
+        states.canSaveAs,
         states.canReset,
         states.canMenu
     };
