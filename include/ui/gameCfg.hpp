@@ -44,5 +44,6 @@ struct gameCfg {
         theme = boardTheme::zen;
         stones = stoneStyle::classic;
         rules = ruleSet::Chinese;
+        komi = 7.5f;
     }
 };
