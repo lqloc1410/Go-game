@@ -124,6 +124,9 @@ function(add_go_program e)
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_SOURCE_DIR}/assets"
             "$<TARGET_FILE_DIR:${e}>/assets"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/lookup-tables"
+            "$<TARGET_FILE_DIR:${e}>/lookup-tables"
     )
 
     if(WIN32)
@@ -164,4 +167,3 @@ function(add_go_program e)
 endfunction()
 
 add_go_program(main)
-add_go_program(ui-dev)
