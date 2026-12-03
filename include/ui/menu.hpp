@@ -8,7 +8,7 @@
 #include "ui/fonts.hpp"
 #include "ui/gameCfg.hpp"
 
-enum class menuAction { None, newGame, resume, openSaved, Settings };
+enum class menuAction { None, newGame, resume, openSaved, Settings, exitGame };
 
 class menuView {
     public: 

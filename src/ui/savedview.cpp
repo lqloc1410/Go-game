@@ -71,7 +71,7 @@ void savedView::draw(sf::RenderWindow& w) {
     const int total = static_cast<int>(items_.size());
     if (total == 0) {
         textCentered(w, "No saved games yet", fonts_.body, 28, {575.f, 330.f}, th.textPrimary);
-        textCentered(w, "Save a game with the Save button, or upload saved filese", fonts_.body, 18, {575.f, 372.f}, th.textPrimary);
+        textCentered(w, "Save a game with the Save button, or upload saved files.", fonts_.body, 18, {575.f, 372.f}, th.textPrimary);
     }
 
     for (int s = 0; s < kRows && first_ + s < total; ++s) {

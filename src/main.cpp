@@ -97,6 +97,7 @@ int main() {
     button goNewBtn ("New Game", {575.f, 440.f}, {300.f, 54.f}, fonts.body);
     button goViewBtn ("View board", {575.f, 510.f}, {300.f, 54.f}, fonts.body);
     button goMenuBtn ("Main menu", {575.f, 580.f}, {300.f, 54.f}, fonts.body);
+    
 
     themeManager& themes = themeManager::instance();
     themes.loadChoice();
@@ -363,6 +364,11 @@ int main() {
                         screen = screen::Settings;
                         break;
                     case menuAction::None:
+                        break;
+                    case menuAction::exitGame:
+                        waitForAI();
+                        autosave(); // optional, if you want to save an active game on exit
+                        window.close();
                         break;
                 }
                 continue;
