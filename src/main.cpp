@@ -55,7 +55,7 @@ static std::string pointsText(double s) {
 int main() {
     sf::ContextSettings settings;
     settings.antialiasingLevel = 8; // 4 or 8 (driver clamps to max supported)
-    sf::RenderWindow window(sf::VideoMode(1150, 800), "Go UI - dev", sf::Style::Default, settings);
+    sf::RenderWindow window(sf::VideoMode(1150, 800), "Go Game", sf::Style::Default, settings);
     window.setFramerateLimit(60);
     //window.setVerticalSyncEnabled(true);
     window.setView(makeLetterboxView(window.getSize())); // AI-assisted: see AI36
@@ -86,8 +86,10 @@ int main() {
     gameCfg cfg;
     menuView menu(fonts, cfg);
 
+    themeManager& themes = themeManager::instance();
+    themes.loadChoice();
     Audio audio;
-    if (!audio.load()) std::cerr << "Some audio failed to load" << '\n';
+    if (!audio.load()) std::cerr << "Audio failed to load" << '\n';
     
     auto stoneAt = [&](int x, int y) { return game.stoneAt(x, y); };
 
@@ -99,8 +101,7 @@ int main() {
     button goMenuBtn ("Main menu", {575.f, 580.f}, {300.f, 54.f}, fonts.body);
     
 
-    themeManager& themes = themeManager::instance();
-    themes.loadChoice();
+    
 
     sf::RectangleShape overlay({1150.f, 800.f});
     overlay.setFillColor(sf::Color(0, 0, 0, 170));
@@ -294,7 +295,7 @@ int main() {
         };
     };
     
-    audio.load();
+    // audio.load();
     themes.onChange([&](const theme& t) { 
         audio.applyTheme(t);  
     });
@@ -527,6 +528,7 @@ int main() {
                         case hudAction::Reset:
                             waitForAI();
                             autosave();
+                            board.resetAnimation();
                             currentSavePath.clear();
                             game.newGame();
                             viewingFinalBoard = false;
@@ -586,10 +588,6 @@ int main() {
                     case sf::Keyboard::S: 
                         if (aiThinking) break;
                         saveGame(e.key.shift, false); //save as (shift + S)
-                        break;
-                    case sf::Keyboard::L: 
-                        if (aiThinking) break;
-                        loadFromDialog();
                         break;
                     case sf::Keyboard::M:
                         break;
