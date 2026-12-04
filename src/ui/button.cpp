@@ -9,7 +9,7 @@ button::button(const std::string& label, sf::Vector2f center, sf::Vector2f size,
     box.setPosition(center);
     box.setOutlineThickness(2.f);
     text.setFont(font);
-    text.setCharacterSize(22);
+    text.setCharacterSize(20);
     setLabel(label);
 }
 

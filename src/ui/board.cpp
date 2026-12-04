@@ -61,7 +61,7 @@ std::optional<GridPos> BoardView::pixelToGrid(sf::Vector2f p) const {
 
 void BoardView::rebuildStatic() const {
     themeManager& tm = themeManager::instance();
-    const theme& th = tm.current();
+    const theme& th = tm.get(look_);
     const unsigned px = static_cast<unsigned>(size_) * kSuperSample;
     if (!staticTex_.create(px, px)) return;
     staticTex_.setSmooth(true);
@@ -74,7 +74,7 @@ void BoardView::rebuildStatic() const {
     sf::RectangleShape surface({size_, size_});
     surface.setFillColor(th.boardTint);
     staticTex_.draw(surface);
-    if (const sf::Texture* tex = tm.boardTex()) {
+    if (const sf::Texture* tex = tm.boardTexture(look_)) {
         sf::RectangleShape img({size_, size_});
         img.setTexture(tex);
         img.setFillColor(sf::Color(255, 255, 255, static_cast<sf::Uint8>(th.boardTexAlpha)));
@@ -261,7 +261,7 @@ void pixel(sf::RenderTarget& t, sf::Vector2f c, float r, bool black) {
 
 void BoardView::rebuildStones() const {
     themeManager& tm = themeManager::instance();
-    const theme& th = tm.current();
+    const theme& th = tm.get(look_);
     const float r = cell_ * 0.46f;
     const float side = 2.6f * r;
     stonePx_ = static_cast<unsigned>(std::ceil(side * kSuperSample));

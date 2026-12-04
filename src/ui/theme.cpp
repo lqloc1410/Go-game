@@ -13,6 +13,12 @@ sf::Color mixColor(sf::Color a, sf::Color b, float t) {
 }
 sf::Color withAlpha(sf::Color c, int alpha) { c.a = static_cast<sf::Uint8>(alpha); return c; }
 
+const sf::Texture* themeManager::boardTexture(themeID id) {
+    int i = static_cast<int>(id);
+    ensureLoaded(i);
+    return res_[i].boardOk ? &res_[i].board : nullptr;
+}
+
 themeManager& themeManager::instance() { static themeManager inst; return inst; }
 
 themeManager::themeManager() {

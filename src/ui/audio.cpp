@@ -4,6 +4,7 @@
 #include <random>
 #include <ui/audio.hpp>
 #include <iostream>
+#include <filesystem>
 
 #if defined(_WIN32) && defined(_UCRT)
 #include <stdio.h>
@@ -19,37 +20,82 @@ extern "C" {
 }
 #endif
 
-bool Audio::loadSfx(sf::SoundBuffer& buf, sf::Sound& snd, const std::string& path) {
-    if (!buf.loadFromFile(path)) { std::cerr << "Could not load sound effect: " << path << "\n"; return false; }
-    snd.setBuffer(buf);
-    return true;
+namespace fs = std::filesystem;
+
+namespace {
+    //assets/themes/folder/file
+    std::string resolve(const std::string& folder, const std::string& file) {
+            const std::string mine = "assets/themes/" + folder + "/" + file;
+            if (fs::exists(mine)) return mine;
+            const std::string zen = "assets/themes/zen/" + file;
+            if (fs::exists(zen)) {
+                std::cerr << "[audio] " << mine << " not found, using the Zen one\n";
+                return zen;
+            }
+            std::cerr << "[audio] " << file << " not found (that sound stays silent)\n";
+            return "";
+        }
 }
+
+void Audio::apply(const audioSettings& s) {
+    cur_ = s;
+    if (s.sfxTheme != sfxTheme_) loadSfxTheme(s.sfxTheme);
+
+    if (s.bgmTheme != bgmTheme_) {
+        bgmTheme_ = s.bgmTheme;
+        const std::string path = resolve(audioThemeFolder(s.bgmTheme), "bgm.ogg");
+        if (currentMusic.empty() && musicState == state::None) {
+            bgm.setVolume(cur_.bgmVolume);
+            startMusic(path);                                       
+        } else if (path != currentMusic) {
+            pendingMusic = path;             
+            musicState = state::Out;
+            musicFade = 0.f;
+        }
+    }
+
+    applyVolumes();
+    if (cur_.bgmOn) {
+        if (bgm.getStatus() != sf::SoundSource::Playing && !currentMusic.empty() && musicState != state::Out) bgm.play();
+    } else {
+        bgm.pause();
+    }
+}
+
+void  Audio::loadSfxTheme(int index) {
+    sfxTheme_ = index;
+    const std::string folder = audioThemeFolder(index);
+    static const char* files[kSfxCount] = {"stone.wav", "capture.wav", "error.wav", "endgame.wav"};
+    for (int i = 0; i < kSfxCount; ++i) {
+        Sfx& s = sfx_[i];
+        s.snd.stop();
+        const std::string path = resolve(folder, files[i]);
+        s.ok = !path.empty() && s.buf.loadFromFile(path);
+        if (s.ok) s.snd.setBuffer(s.buf);
+    }
+    applyVolumes();
+}
+
 
 void Audio::startMusic(const std::string& path) {
-    if (!bgm.openFromFile(path)) { std::cerr << "Could not open background music: " << path << "\n"; currentMusic.clear(); return; }
+    if (path.empty()) {
+        bgm.stop();
+        currentMusic.clear();
+        return;
+    }
+    if (!bgm.openFromFile(path)) { 
+        std::cerr << "Could not open background music: " << path << "\n"; 
+        currentMusic.clear(); 
+        return; 
+    }
     bgm.setLoop(true);
     currentMusic = path;
-    if (musicOn) bgm.play();
+    if (cur_.bgmOn) bgm.play();
 }
 
-bool Audio::load() { applyTheme(themeManager::instance().current()); return sfxOn; }
-void Audio::applyTheme(const theme& t) {
-    stone.stop();
-    capture.stop();
-    error.stop();
-    sfxOn = loadSfx(stonebuf, stone,t.sfxStone);
-    sfxOn &= loadSfx(capturebuf, capture, t.sfxCapture);
-    sfxOn &= loadSfx(errorbuf, error, t.sfxError);
-    setSfxVolume(sfxVolume);
-
-    if (currentMusic.empty() && musicState == state::None) {
-        bgm.setVolume(musicVolume);
-        startMusic(t.bgm);
-    } else if (t.bgm != currentMusic) {
-        pendingMusic = t.bgm;
-        musicState = state::Out;
-        musicFade = 0.f;
-    }
+void Audio::applyVolumes() {
+    for (Sfx& s : sfx_) s.snd.setVolume(cur_.sfxVolume);
+    if (musicState == state::None) bgm.setVolume(cur_.bgmVolume);
 }
 
 void Audio::update(float dt) {
@@ -58,44 +104,26 @@ void Audio::update(float dt) {
     musicFade += dt;
     const float k = std::min(musicFade / kmusicState, 1.f);
     if (musicState == state::Out) {
-        bgm.setVolume(musicVolume * (1.f - k));
+        bgm.setVolume(cur_.bgmVolume * (1.f - k));
         if (k >= 1.f) { startMusic(pendingMusic); bgm.setVolume(0.f); musicState = state::In; musicFade = 0.f; }
     } else {
-        bgm.setVolume(musicVolume * k);
+        bgm.setVolume(cur_.bgmVolume * k);
         if (k >= 1.f) musicState = state::None;
     }
 }
 
+void Audio::play(int which, bool enabled, float pitch) {
+    Sfx& s = sfx_[which];
+    if (!enabled || !s.ok) return;
+    s.snd.setPitch(pitch);
+    s.snd.play();
+}
+
 void Audio::playStone() { 
-    stone.play(); 
-    /* std::cout << "playStone: samples=" << stonebuf.getSampleCount()
-          << " volume=" << stone.getVolume()
-          << " status=" << static_cast<int>(stone.getStatus()) << "\n"; */
+    static std::mt19937 rng{std::random_device{}()};
+    std::uniform_real_distribution<float> pitch(0.94f, 1.06f);
+    play(kPlace, cur_.sfxPlace, pitch(rng));
 }
-void Audio::playCapture() { capture.play(); }
-void Audio::playError() { error.play(); }
-
-void Audio::setMusicOn(bool on) {
-    musicOn = on;
-    if (on) {
-        if (bgm.getStatus() != sf::SoundSource::Playing) bgm.play();
-    }
-    else bgm.pause();
-}
-
-void Audio::setMusicVolume(float v) {
-    musicVolume = std::clamp(v, 0.f, 100.f);
-    if (musicState == state::None) bgm.setVolume(musicVolume);
-}
-
-void Audio::setSfxVolume(float v) {
-    if (v > 100.f) v = 100.f;
-    else if (v < 0.f) v = 0.f;
-    sfxVolume = v;
-    applySfxVolume();
-}
-void Audio::applySfxVolume() {
-    stone.setVolume(sfxVolume);
-    capture.setVolume(sfxVolume);
-    error.setVolume(sfxVolume * coeff_error);
-}
+void Audio::playCapture() { play(kCapture, cur_.sfxCapture, 1.f);  }
+void Audio::playError() { play(kError, cur_.sfxError, 1.f); };
+void Audio::playScore() { play(kScore, cur_.sfxScore, 1.f); }

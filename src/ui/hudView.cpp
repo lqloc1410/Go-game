@@ -18,7 +18,7 @@ namespace {
         { hudAction::Undo,   "Undo (LArr)"   },
         { hudAction::Redo,   "Redo (RArr)"   },
         { hudAction::Save,   "Save (S)"   },
-        { hudAction::SaveAs,   "Save As"   },
+        { hudAction::SaveAs,   "Save as"   },
         { hudAction::Reset,  "Reset (N)"  },
         { hudAction::Menu,   "Menu (Esc)"   },
     }};

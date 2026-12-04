@@ -102,9 +102,12 @@ set(SOURCES
     src/ui/savedview.cpp 
     src/ui/filedialog.cpp 
     src/ui/savestore.cpp
+    src/ui/pref.cpp
+    src/ui/settingsview.cpp 
 )
 
-add_library(GoCore STATIC ${SOURCES})
+add_library(GoCore STATIC ${SOURCES}
+    src/ui/pref.cpp)
 go_optimize(GoCore)
 target_include_directories(GoCore PUBLIC include)
 target_link_libraries(GoCore PUBLIC
@@ -164,4 +167,5 @@ function(add_go_program e)
 endfunction()
 
 add_go_program(main)
-add_go_program(ui-dev)
+add_go_program(ui-dev
+    src/ui/settingsview.cpp)

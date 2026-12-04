@@ -66,7 +66,7 @@ public:
 
     void loadChoice(const std::string& path = "");
     void saveChoice(const std::string& path = "") const;
-    
+    const sf::Texture* boardTexture(themeID id);
     
 private:
     themeManager();

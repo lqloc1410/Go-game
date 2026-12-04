@@ -32,7 +32,7 @@ class menuView {
         void initSettingsButtons();
         void refreshSettingsLabels();
         void onSettingsClick(int index);
-        void drawSettingsPopup(sf::RenderWindow& w);
+        //void drawSettingsPopup(sf::RenderWindow& w);
 
         const Fonts& fonts;
         gameCfg& cfg;

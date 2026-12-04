@@ -36,6 +36,13 @@ public:
             stonesDirty_ = true;
         }
     }
+    void setBoardLook(themeID id) {
+        if (id != look_) {
+            look_ = id;
+            staticDirty_ = true;
+            stonesDirty_ = true;
+        }
+    }
 private:
     void recompute();
     void rebuildStatic() const;
@@ -67,4 +74,5 @@ private:
     mutable unsigned stoneVersion_ = 0;
     mutable unsigned stonePx_ = 0;
     stoneStyle style_ = stoneStyle::classic;
+    themeID look_ = themeID::zen;
 };

@@ -164,8 +164,7 @@ void menuView::onClick(int i) {
             else if (i == 1) action = menuAction::resume;
             else if (i == 2) action = menuAction::openSaved;
             else if (i == 3) {
-                refreshSettingsLabels();
-                settingsOpen = true;
+                action = menuAction::Settings;
             }
             break;
 
@@ -246,7 +245,7 @@ void menuView::update(sf::Vector2f mouse, bool canResume) {
     for (auto& b : active()) b.setHover(b.contains(mouse));
 }
 
-void menuView::drawSettingsPopup(sf::RenderWindow& w) {
+/*void menuView::drawSettingsPopup(sf::RenderWindow& w) {
     const theme& th = themeManager::instance().current();
     // 1. Dimmed full-view backdrop
     sf::RectangleShape dim(sf::Vector2f(w.getView().getSize()));
@@ -268,7 +267,7 @@ void menuView::drawSettingsPopup(sf::RenderWindow& w) {
 
     for (auto& b : settingsBtns) b.draw(w);
 }
-
+*/
 void menuView::draw(sf::RenderWindow& w) {
     const theme& th = themeManager::instance().current();
 
@@ -288,9 +287,9 @@ void menuView::draw(sf::RenderWindow& w) {
         textCentered(w, "Current: " + modeText(), fonts.body, 18, {575.f, 720.f}, th.textPrimary);
     }
 
-    if (settingsOpen) {
-        drawSettingsPopup(w);
-    }
+    // if (settingsOpen) {
+    //     drawSettingsPopup(w);
+    // }
 }
 
 menuAction menuView::takeAction() {
