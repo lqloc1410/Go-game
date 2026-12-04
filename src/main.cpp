@@ -19,6 +19,8 @@
 #include "ui/filedialog.hpp"
 #include "ui/savestore.hpp"
 #include "ui/savedview.hpp"
+#include "ui/prefs.hpp"
+#include "ui/settingsview.hpp"
 
 static std::string marginText(double s) {
     std::ostringstream os;
@@ -55,7 +57,7 @@ static std::string pointsText(double s) {
 int main() {
     sf::ContextSettings settings;
     settings.antialiasingLevel = 8; // 4 or 8 (driver clamps to max supported)
-    sf::RenderWindow window(sf::VideoMode(1150, 800), "Go Game", sf::Style::Default, settings);
+    sf::RenderWindow window(sf::VideoMode(1150, 800), "Go UI - dev", sf::Style::Default, settings);
     window.setFramerateLimit(60);
     //window.setVerticalSyncEnabled(true);
     window.setView(makeLetterboxView(window.getSize())); // AI-assisted: see AI36
@@ -86,10 +88,7 @@ int main() {
     gameCfg cfg;
     menuView menu(fonts, cfg);
 
-    themeManager& themes = themeManager::instance();
-    themes.loadChoice();
     Audio audio;
-    if (!audio.load()) std::cerr << "Audio failed to load" << '\n';
     
     auto stoneAt = [&](int x, int y) { return game.stoneAt(x, y); };
 
@@ -99,9 +98,9 @@ int main() {
     button goNewBtn ("New Game", {575.f, 440.f}, {300.f, 54.f}, fonts.body);
     button goViewBtn ("View board", {575.f, 510.f}, {300.f, 54.f}, fonts.body);
     button goMenuBtn ("Main menu", {575.f, 580.f}, {300.f, 54.f}, fonts.body);
-    
 
-    
+    themeManager& themes = themeManager::instance();
+    themes.loadChoice();
 
     sf::RectangleShape overlay({1150.f, 800.f});
     overlay.setFillColor(sf::Color(0, 0, 0, 170));
@@ -295,24 +294,27 @@ int main() {
         };
     };
     
-    // audio.load();
-    themes.onChange([&](const theme& t) { 
-        audio.applyTheme(t);  
-    });
+    userPrefs prefs;
+    prefs.load(); //default = zen
 
-    cfg.theme = static_cast<boardTheme>(static_cast<int>(themes.currentId()));
+    cfg.theme  = static_cast<boardTheme>(static_cast<int>(themes.currentId()));
     cfg.stones = loadStoneStyle();
+    settingsView settingsUi(fonts, cfg, prefs); 
 
-    auto applySettings = [&] {
-        themes.set(static_cast<themeID>(static_cast<int>(cfg.theme)));
-        board.setStoneStyle(cfg.stones);
+    auto applySettings = [&] {                                               
+        themes.set(static_cast<themeID>(static_cast<int>(cfg.theme)));      
+        board.setStoneStyle(cfg.stones);                                 
+        board.setBoardLook(static_cast<themeID>(prefs.boardLook));       
+        audio.apply(prefs.audio);                                
+    };
+    auto persistSettings = [&] {// writes files: only on Back and on exit
         saveStoneStyle(cfg.stones);
-        audio.setMusicOn(cfg.bgmOn);
-        audio.setSfxVolume(cfg.sfxOn ? 70.f : 0.f);
         themes.saveChoice();
+        prefs.save();
     };
     applySettings();
-
+    
+    //MAIN LOOP!!!
     while (window.isOpen()) {
         sf::Event e;
         while (window.pollEvent(e)) {
@@ -322,6 +324,7 @@ int main() {
 
             if (e.type == sf::Event::Closed) {
                 waitForAI();
+                persistSettings();
                 window.close();
             }
 
@@ -361,19 +364,41 @@ int main() {
                         screen = screen::Saved;
                         break;
                     case menuAction::Settings:
-                        placeholderTitle = "Settings";
+                        settingsUi.refresh();
                         screen = screen::Settings;
                         break;
                     case menuAction::None:
                         break;
-                    case menuAction::exitGame:
-                        waitForAI();
-                        autosave(); // optional, if you want to save an active game on exit
-                        window.close();
-                        break;
                 }
                 continue;
             }
+
+            if (screen == screen::Settings) {
+                settingsUi.handleEvent(e, mouse);
+                if (settingsUi.takeChanged()) applySettings();
+                switch (settingsUi.takePreview()) {
+                    case settingsView::preview::Place:
+                        audio.playStone();   
+                        break;
+                    case settingsView::preview::Capture: 
+                        audio.playCapture(); 
+                        break;
+                    case settingsView::preview::Error:   
+                        audio.playError();      
+                        break;
+                    case settingsView::preview::Score:   
+                        audio.playScore();   
+                        break;
+                    case settingsView::preview::None:    
+                        break;
+                }
+                if (settingsUi.takeBack()) { 
+                    persistSettings(); 
+                    screen = screen::Menu; 
+                }
+                continue;
+            }
+
             if (screen == screen::Saved) {
             switch (saved.handleEvent(e, mouse)) {
                 case savedAction::Load:
@@ -528,7 +553,6 @@ int main() {
                         case hudAction::Reset:
                             waitForAI();
                             autosave();
-                            board.resetAnimation();
                             currentSavePath.clear();
                             game.newGame();
                             viewingFinalBoard = false;
@@ -574,7 +598,6 @@ int main() {
                         if (aiThinking) break;
                         waitForAI();
                         autosave();
-                        board.resetAnimation();
                         currentSavePath.clear();
                         game.newGame(); 
                         viewingFinalBoard = false;
@@ -589,6 +612,10 @@ int main() {
                     case sf::Keyboard::S: 
                         if (aiThinking) break;
                         saveGame(e.key.shift, false); //save as (shift + S)
+                        break;
+                    case sf::Keyboard::L: 
+                        if (aiThinking) break;
+                        loadFromDialog();
                         break;
                     case sf::Keyboard::M:
                         break;
@@ -633,6 +660,7 @@ int main() {
                 hud.push("Both players passed.\nClick the stone to mark dead.", 4.f);
             }
             if (ph == Phase::Finished && screen == screen::Game && !viewingFinalBoard) screen = screen::GameOver;
+            if (ph == Phase::Finished) audio.playScore();
             prevPhase = ph;
         }
         if (screen == screen::GameOver) {
@@ -649,10 +677,8 @@ int main() {
         hud.updateButtons(mouseNow, 800.f, makeHudStates());
         
         bool canResume = (gameStarted && game.phase() != Phase::Finished || hasSaveFile);
-        menu.update(mouseNow, canResume);
-        if (menu.takeSettingsChanged()) {
-            applySettings();
-        }
+        menu.update(screen == screen::Settings ? sf::Vector2f(-1000.f, -1000.f) : mouseNow, canResume);   // no hover under the settings panel
+        if (screen == screen::Settings) settingsUi.update(mouseNow);
 
         float dt = clock.restart().asSeconds();
         hud.update(dt);
@@ -751,6 +777,10 @@ int main() {
                 goMenuBtn.draw(window);
                 break;
             }
+            case screen::Settings:
+                menu.draw(window);
+                settingsUi.draw(window);
+                break;
         }   
         window.display();
     }
