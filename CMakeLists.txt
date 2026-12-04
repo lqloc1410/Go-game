@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(GoGame LANGUAGES CXX)
 
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -63,8 +67,12 @@ if(NOT SFML_FOUND)
     FetchContent_MakeAvailable(SFML)
 endif()
 
-option(GO_NATIVE "Compile with -march=native (fast, but only runs on this CPU)" OFF)
-option(GO_LTO    "Link-time optimization in Release builds" ON)
+option(GO_NATIVE "Compile with -march=native (fast, but only runs on this CPU)" ON)
+if(MINGW)
+    option(GO_LTO "Link-time optimization in Release builds" OFF)
+else()
+    option(GO_LTO "Link-time optimization in Release builds" ON)
+endif()
 
 include(CheckCXXCompilerFlag)
 if(GO_NATIVE)
@@ -127,6 +135,9 @@ function(add_go_program e)
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_SOURCE_DIR}/assets"
             "$<TARGET_FILE_DIR:${e}>/assets"
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_SOURCE_DIR}/lookup-tables"
+            "$<TARGET_FILE_DIR:${e}>/lookup-tables"
     )
 
     if(WIN32)
@@ -167,5 +178,3 @@ function(add_go_program e)
 endfunction()
 
 add_go_program(main)
-add_go_program(ui-dev
-    src/ui/settingsview.cpp)

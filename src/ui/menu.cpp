@@ -61,6 +61,7 @@ menuView::menuView(const Fonts& fonts, gameCfg& cfg) : fonts(fonts), cfg(cfg) {
     main.emplace_back("Resume Game", slot(1), coeffButton, f);
     main.emplace_back("Saved Game", slot(2), coeffButton, f);
     main.emplace_back("Settings", slot(3), coeffButton, f);
+    main.emplace_back("Exit Game", slot(4), coeffButton, f);
     
     mode.emplace_back("Player vs Player", slot(0), coeffButton, f);
     mode.emplace_back("Player vs AI", slot(1), coeffButton, f);
@@ -164,7 +165,8 @@ void menuView::onClick(int i) {
             else if (i == 1) action = menuAction::resume;
             else if (i == 2) action = menuAction::openSaved;
             else if (i == 3) {
-                action = menuAction::Settings;
+                refreshSettingsLabels();
+                settingsOpen = true;
             }
             break;
 

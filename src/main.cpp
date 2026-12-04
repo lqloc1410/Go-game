@@ -1,1147 +1,757 @@
-#include "Game.hpp"
-#include "AI.hpp"
-#include <iostream>
-#include <string>
-#include <sstream>
-#include <cctype>
+#include <SFML/Graphics.hpp> // AI-assisted: see AI30
+#include <SFML/Window/ContextSettings.hpp>
 #include <iomanip>
+#include <sstream>
+#include <thread>
+#include <algorithm> // AI-assisted: seeAI79
 #include <cmath>
-#include <cstdlib>
-#ifdef _WIN32
-#include <io.h>
-#else
-#include <unistd.h>
-#endif
+#include <chrono>
+#include <future>
+#include "mode/gameSession.hpp"
+#include "ui/board.hpp"
+#include "ui/hudView.hpp"
+#include "ui/fonts.hpp"
+#include "ui/layout.hpp"
+#include "ui/audio.hpp"
+#include "ui/menu.hpp"
+#include "ui/render.hpp"
+#include "ui/theme.hpp"
+#include "ui/filedialog.hpp"
+#include "ui/savestore.hpp"
+#include "ui/savedview.hpp"
 
-static void clear_screen() {
-#ifdef _WIN32
-    if (_isatty(_fileno(stdout))) {
-        std::system("cls");
-    }
-#else
-    if (isatty(fileno(stdout))) {
-        std::system("clear");
-    }
-#endif
+static std::string marginText(double s) {
+    std::ostringstream os;
+    os << std::fixed << std::setprecision(1) << (s > 0 ? s : -s);
+    return std::string(s > 0 ? "White" : "Black") + " leads by " + os.str();
 }
-
-static void print_help() {
-    std::cout << "\nCommands:\n"
-              << "  <r> <c>      : Play at 0-indexed (row, col), e.g. '3 4'\n"
-              << "  <Col><Row>   : Play at Go coordinate, e.g. 'D4', 'E5', 'Q16'\n"
-              << "  ai [ms]      : Have MCTS AI play the current turn (default 1000 ms)\n"
-              << "  pvai [w|b|off]: Auto-play AI as White (default), Black, or turn off\n"
-              << "  aivai [ms]   : Watch AI play against AI until game over (or 'bvb [ms]')\n"
-              << "  gtp [ms]     : Enter Go Text Protocol (GTP v2) mode (or run 'main --gtp [ms]')\n"
-              << "  load <file>  : Load game from an SGF file (or 'l <file>')\n"
-              << "  save         : Save game to SGF (default: data/save.sgf)\n"
-              << "  pass   (p)   : Pass turn (2 consecutive passes end the game)\n"
-              << "  resign       : Resign the game\n"
-              << "  undo   (u)   : Undo the last move\n"
-              << "  redo   (r)   : Redo the last undone move\n"
-              << "  score  (s)   : Calculate current Chinese Area Score\n"
-              << "  help   (h)   : Show this help message\n"
-              << "  quit   (q)   : Exit the game\n";
-}
-
-static void print_score(const Game& game) {
-    double score = game.estimate_score();
-    double komi = game.get_komi();
-    std::cout << "\n================ Area Score (Komi: " << komi << ") ================\n";
-    std::cout << "Stones on Board -> Black (X): " << game.get_black_cnt()
-              << " | White (O): " << game.get_white_cnt() << "\n";
-    std::cout << "Net Score (White - Black + Komi): "
-              << std::fixed << std::setprecision(1) << score << "\n";
-    if (score > 0.0) {
-        std::cout << ">>> Result: WHITE (O) leads by " << score << " points!\n";
-    } else if (score < 0.0) {
-        std::cout << ">>> Result: BLACK (X) leads by " << -score << " points!\n";
-    } else {
-        std::cout << ">>> Result: Draw (Jigo)!\n";
-    }
-    std::cout << "==============================================================\n";
-}
-
-static bool parse_move(const std::string& line, const Game& game, int16_t& out_id) {
-    int sz = game.get_size();
-    std::istringstream iss(line);
-
-    // 1. Try parsing two integers: "r c" (0-indexed)
-    int r, c;
-    if (iss >> r >> c) {
-        std::string extra;
-        if (!(iss >> extra)) {
-            int16_t id = game.get_board().to_id(r, c);
-            if (id != -1) {
-                out_id = id;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    // 2. Try parsing standard Go coordinate: e.g. "D4", "Q16" (skipping 'I')
-    std::istringstream token_ss(line);
-    std::string token;
-    if (!(token_ss >> token) || token.size() < 2) return false;
-    std::string extra;
-    if (token_ss >> extra) return false;
-
-    char col_ch = static_cast<char>(std::toupper(static_cast<unsigned char>(token[0])));
-    if (col_ch < 'A' || col_ch > 'T' || col_ch == 'I') return false;
-
-    int col = (col_ch < 'I') ? (col_ch - 'A') : (col_ch - 'A' - 1);
-    if (col < 0 || col >= sz) return false;
-
-    try {
-        size_t idx = 0;
-        int go_row = std::stoi(token.substr(1), &idx);
-        if (idx != token.size() - 1) return false;
-        if (go_row < 1 || go_row > sz) return false;
-
-        int row = sz - go_row;
-        int16_t id = game.get_board().to_id(row, col);
-        if (id != -1) {
-            out_id = id;
-            return true;
-        }
-    } catch (...) {
-        return false;
-    }
-
-    return false;
-}
-
-static std::string to_lower_str(std::string s) {
-    for (char& ch : s) {
-        ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-    }
+static sf::Sprite coverSprite(const sf::Texture& tex, float W, float H) {
+    sf::Sprite s(tex);
+    float k = std::max(W / tex.getSize().x, H / tex.getSize().y);
+    s.setScale(k, k);
+    s.setPosition((W - tex.getSize().x * k) / 2.f, (H - tex.getSize().y * k) / 2.f);
     return s;
 }
-
-static std::string id_to_gtp_vertex(int16_t id, int sz) {
-    if (id == -1) return "pass";
-    Point pt = toPoint(id, sz);
-    char col_ch = static_cast<char>((pt.c < 8) ? ('A' + pt.c) : ('A' + pt.c + 1));
-    int go_row = sz - pt.r;
-    return std::string(1, col_ch) + std::to_string(go_row);
+static sf::ConvexShape roundedRect(sf::Vector2f size, float radius, int pts = 10) {
+    sf::ConvexShape shape(4 * pts);
+    const float pi = 3.14159265f;
+    const sf::Vector2f centers[4] = {{size.x - radius, radius}, {size.x - radius, size.y - radius},
+                                     {radius, size.y - radius}, {radius, radius}};
+    const float start[4] = {-90.f, 0.f, 90.f, 180.f};              // one quarter circle per corner
+    int idx = 0;
+    for (int k = 0; k < 4; ++k)
+        for (int i = 0; i < pts; ++i) {
+            float a = (start[k] + 90.f * i / (pts - 1)) * pi / 180.f;
+            shape.setPoint(idx++, {centers[k].x + radius * std::cos(a), centers[k].y + radius * std::sin(a)});
+        }
+    return shape;
 }
 
-static bool parse_gtp_color(const std::string& token, Color& out_color) {
-    std::string lower = to_lower_str(token);
-    if (lower == "b" || lower == "black") {
-        out_color = Color::Black;
-        return true;
-    }
-    if (lower == "w" || lower == "white") {
-        out_color = Color::White;
-        return true;
-    }
-    return false;
+static std::string pointsText(double s) {
+    std::ostringstream os;
+    os << std::fixed << std::setprecision(1) << (s > 0 ? s : -s);
+    return os.str();
 }
+int main() {
+    sf::ContextSettings settings;
+    settings.antialiasingLevel = 8; // 4 or 8 (driver clamps to max supported)
+    sf::RenderWindow window(sf::VideoMode(1150, 800), "Go Game", sf::Style::Default, settings);
+    window.setFramerateLimit(60);
+    //window.setVerticalSyncEnabled(true);
+    window.setView(makeLetterboxView(window.getSize())); // AI-assisted: see AI36
 
-static std::vector<Point> get_fixed_handicap_points(int sz, int count) {
-    if (count < 2 || count > 9 || sz < 7) return {};
-    if (sz % 2 == 0 && count > 4) return {};
 
-    int offset = (sz >= 13) ? 3 : 2;
-    int mid = sz / 2;
+    GameSession game(9);
+    BoardView board(9, 800.f);
 
-    // Standard GTP v2 star-point ordering (Section 4.1.1):
-    // 1: D4 (bottom-left), 2: Q16 (top-right), 3: D16 (top-left), 4: Q4 (bottom-right)
-    Point bl{sz - 1 - offset, offset};
-    Point tr{offset, sz - 1 - offset};
-    Point tl{offset, offset};
-    Point br{sz - 1 - offset, sz - 1 - offset};
-    Point ml{mid, offset};
-    Point mr{mid, sz - 1 - offset};
-    Point mt{offset, mid};
-    Point mb{sz - 1 - offset, mid};
-    Point cc{mid, mid};
 
-    std::vector<Point> pts = {bl, tr, tl, br};
-    if (count <= 4) {
-        pts.resize(count);
-        return pts;
-    }
-    if (count == 5) {
-        pts.push_back(cc);
-        return pts;
-    }
-    pts.push_back(ml);
-    pts.push_back(mr);
-    if (count == 6) return pts;
-    if (count == 7) {
-        pts.push_back(cc);
-        return pts;
-    }
-    pts.push_back(mt);
-    pts.push_back(mb);
-    if (count == 8) return pts;
-    pts.push_back(cc);
-    return pts;
-}
+    Fonts fonts;
+    if (!fonts.load()) return 1;
+    hudView hud(fonts);
 
-class GTPTimeManager {
-private:
-    static constexpr int kMinMoveTimeMs = 100;
-    static constexpr int kMaxMoveTimeMs = 10000;
-    static constexpr int kLagBufferMs = 400;
+    sf::RectangleShape dim({1150.f, 800.f});
+    dim.setFillColor(sf::Color(0, 0, 0, 75));
 
-    int default_ms = 1000;
-    bool has_settings = false;
-    int main_time_sec = 0;
-    int byo_time_sec = 0;
-    int byo_stones = 0;
-    int time_left_sec[2] = {-1, -1};
-    int stones_left[2] = {0, 0};
+    std::string currentSavePath;
+    bool hasSaveFile = !savestore::latestPath().empty();
+    savedView saved(fonts);
 
-    static int color_idx(Color c) { return (c == Color::Black) ? 0 : 1; }
+    // AI-assisted: see AI43, AI44
 
-public:
-    explicit GTPTimeManager(int def_ms) : default_ms(std::max(kMinMoveTimeMs, def_ms)) {}
+    enum class screen { Menu, Game, GameOver, Settings, Saved, Placeholder}; //Placeholder is temporary for Saved game and Settings
+    screen screen = screen::Menu;
+    std::string placeholderTitle;
+    bool gameStarted = false;
+    Phase prevPhase = game.phase();
+    gameCfg cfg;
+    menuView menu(fonts, cfg);
 
-    void reset_clocks() {
-        time_left_sec[0] = time_left_sec[1] = -1;
-        stones_left[0] = stones_left[1] = 0;
-    }
+    themeManager& themes = themeManager::instance();
+    themes.loadChoice();
+    Audio audio;
+    if (!audio.load()) std::cerr << "Audio failed to load" << '\n';
+    
+    auto stoneAt = [&](int x, int y) { return game.stoneAt(x, y); };
 
-    void set_time_settings(int main_s, int byo_s, int stones) {
-        has_settings = true;
-        main_time_sec = std::max(0, main_s);
-        byo_time_sec = std::max(0, byo_s);
-        byo_stones = std::max(0, stones);
-        reset_clocks();
-    }
+    button resumeBtn("Resume play", {975.f, 400.f}, {260.f, 46.f}, fonts.body);
+    button doneBtn("Done", {975.f, 465.f}, {260.f, 46.f}, fonts.body);
+    
+    button goNewBtn ("New Game", {575.f, 440.f}, {300.f, 54.f}, fonts.body);
+    button goViewBtn ("View board", {575.f, 510.f}, {300.f, 54.f}, fonts.body);
+    button goMenuBtn ("Main menu", {575.f, 580.f}, {300.f, 54.f}, fonts.body);
+    
 
-    void set_time_left(Color c, int time_s, int stones) {
-        int idx = color_idx(c);
-        time_left_sec[idx] = std::max(0, time_s);
-        stones_left[idx] = std::max(0, stones);
-    }
+    
 
-    int allocate_ms(const Game& game, Color c) const {
-        int idx = color_idx(c);
-        if (!has_settings && time_left_sec[idx] < 0) {
-            return default_ms;
-        }
+    sf::RectangleShape overlay({1150.f, 800.f});
+    overlay.setFillColor(sf::Color(0, 0, 0, 170));
+    
+    const theme& th = themeManager::instance().current();
 
-        int rem_sec = 0;
-        int rem_stones = 0;
-        if (time_left_sec[idx] >= 0) {
-            rem_sec = time_left_sec[idx];
-            rem_stones = stones_left[idx];
-        } else if (main_time_sec > 0) {
-            rem_sec = main_time_sec;
-            rem_stones = 0;
-        } else {
-            rem_sec = byo_time_sec;
-            rem_stones = byo_stones;
-        }
+    sf::ConvexShape box = roundedRect({520.f, 460.f}, 24.f);
+    box.setPosition(575.f - 260.f, 400.f - 230.f); 
+    box.setOutlineThickness(3.f);
 
-        if (rem_sec <= 0) return kMinMoveTimeMs;
+    sf::RectangleShape divider({440.f, 2.f});
+    divider.setOrigin(220.f, 1.f);
+    divider.setPosition(575.f, 395.f);
+    
+    bool over = false;
+    bool viewingFinalBoard = false;
+    bool isAI = false;
+    std::future<int16_t> aiFuture;
+    bool aiThinking = false;
+    int aiPlayer = 2; // 1 = Black, 2 = White
 
-        int available_ms = std::max(kMinMoveTimeMs, rem_sec * 1000 - kLagBufferMs);
-        int max_allowed_ms = std::min(kMaxMoveTimeMs, available_ms);
-
-        if (rem_stones > 0) {
-            int budget = available_ms / rem_stones;
-            if (rem_stones == 1 && rem_sec <= 2) {
-                budget = std::min(budget, std::max(kMinMoveTimeMs, rem_sec * 600));
-            }
-            return std::clamp(budget, kMinMoveTimeMs, max_allowed_ms);
-        }
-
-        // Main time or Fischer time (rem_stones == 0)
-        int cells = game.get_size() * game.get_size();
-        int expected_my_moves = std::max(12, cells / 3);
-        int my_moves_played = static_cast<int>(game.get_history().get_history().size()) / 2;
-        int rem_moves = std::clamp(expected_my_moves - my_moves_played, 8, expected_my_moves);
-
-        int budget = available_ms / rem_moves;
-        if (has_settings && byo_time_sec > 0 && byo_stones <= 1) {
-            int inc_bonus = static_cast<int>(byo_time_sec * 650);
-            int single_move_cap = std::max(kMinMoveTimeMs, available_ms / 4);
-            budget = std::min(budget + inc_bonus, single_move_cap);
-        }
-
-        // Save extra clock on very first move if plenty of main time remains
-        if (game.get_history().get_history().size() < 2 && rem_sec > 15) {
-            budget = std::min(budget, 2500);
-        }
-
-        return std::clamp(budget, kMinMoveTimeMs, max_allowed_ms);
-    }
-};
-
-static void run_gtp(Game& game, int default_time_ms = 1000) {
-    int current_board_size = game.get_size();
-    double current_komi = game.get_komi();
-    GTPTimeManager time_mgr(default_time_ms);
-
-    const std::vector<std::string> supported_cmds = {
-        "protocol_version",
-        "name",
-        "version",
-        "known_command",
-        "list_commands",
-        "quit",
-        "boardsize",
-        "clear_board",
-        "komi",
-        "fixed_handicap",
-        "place_free_handicap",
-        "set_free_handicap",
-        "play",
-        "genmove",
-        "undo",
-        "time_settings",
-        "time_left",
-        "final_score",
-        "final_status_list",
-        "showboard"
+    auto waitForAI = [&]{
+        if (aiThinking && aiFuture.valid()) { aiFuture.wait(); aiThinking = false; }
     };
 
-    auto reply_ok = [](const std::string& id_str, const std::string& msg = "") {
-        std::cout << "=" << id_str;
-        if (!msg.empty()) std::cout << " " << msg;
-        std::cout << "\n\n";
-        std::cout.flush();
+    auto isAITurn = [&]{
+        return isAI && game.phase() == Phase::Playing && game.currentPlayer() == aiPlayer;
     };
 
-    auto reply_err = [](const std::string& id_str, const std::string& msg) {
-        std::cout << "?" << id_str << " " << msg << "\n\n";
-        std::cout.flush();
+    auto isDead = [&](int x, int y) {
+        return game.isDeadStone(x, y);
     };
 
-    // AI-assisted: see AI78 - persistent MCTS instance across turns for tree reuse
-    std::unique_ptr<MCTSThreads> mcts = nullptr;
-
-    std::string raw_line;
-    while (std::getline(std::cin, raw_line)) {
-        // GTP v2 preprocessing: strip control characters except HT/LF, convert HT to space, strip comments (#)
-        std::string cleaned;
-        cleaned.reserve(raw_line.size());
-        for (unsigned char ch : raw_line) {
-            if (ch == '#') break;
-            if (ch == '\t') {
-                cleaned.push_back(' ');
-            } else if (ch >= 32 && ch != 127) {
-                cleaned.push_back(static_cast<char>(ch));
-            }
+    auto toAIDiff = [](Difficulty d) {
+        switch (d) {
+            case Difficulty::Easy:   return AIDifficulty::Easy;
+            case Difficulty::Medium: return AIDifficulty::Medium;
+            case Difficulty::Hard:   return AIDifficulty::Hard;
         }
+        return AIDifficulty::Easy;
+    };
 
-        cleaned = strip(cleaned);
-        if (cleaned.empty()) continue;
+    auto syncAIFromGame = [&] {
+        isAI = game.isAI();
+        aiPlayer = (game.aiColor() == Color::Black) ? 1 : 2;
+    };
 
-        std::istringstream iss(cleaned);
-        std::string token;
-        if (!(iss >> token)) continue;
-
-        std::string id_str;
-        std::string cmd_name;
-
-        // Check if the first token is an integer command ID
-        bool is_id = !token.empty() && std::all_of(token.begin(), token.end(), [](unsigned char c) {
-            return std::isdigit(c) != 0;
-        });
-        if (is_id) {
-            id_str = token;
-            if (!(iss >> cmd_name)) continue;
-        } else {
-            cmd_name = token;
+    auto performUndo = [&] {
+        if (!game.undo()) {
+            hud.push("Nothing to undo!");
+            return;
         }
-
-        cmd_name = to_lower_str(cmd_name);
-
-        if (cmd_name == "protocol_version") {
-            reply_ok(id_str, "2");
-        } else if (cmd_name == "name") {
-            reply_ok(id_str, "GoGameMCTS");
-        } else if (cmd_name == "version") {
-            reply_ok(id_str, "1.0");
-        } else if (cmd_name == "known_command") {
-            std::string query;
-            iss >> query;
-            query = to_lower_str(query);
-            bool found = std::find(supported_cmds.begin(), supported_cmds.end(), query) != supported_cmds.end();
-            reply_ok(id_str, found ? "true" : "false");
-        } else if (cmd_name == "list_commands") {
-            std::ostringstream oss;
-            for (size_t i = 0; i < supported_cmds.size(); ++i) {
-                if (i > 0) oss << "\n";
-                oss << supported_cmds[i];
-            }
-            reply_ok(id_str, oss.str());
-        } else if (cmd_name == "quit") {
-            reply_ok(id_str);
-            break;
-        } else if (cmd_name == "boardsize") {
-            std::string sz_tok;
-            if (!(iss >> sz_tok)) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            auto maybe_sz = to_int(sz_tok);
-            if (!maybe_sz.has_value() || *maybe_sz < 2 || *maybe_sz > MAX_BOARD_WIDTH) {
-                reply_err(id_str, "unacceptable size");
-                continue;
-            }
-            current_board_size = *maybe_sz;
-            game = Game(current_board_size, current_komi, 0);
-            mcts.reset();
-            time_mgr.reset_clocks();
-            reply_ok(id_str);
-        } else if (cmd_name == "clear_board") {
-            game = Game(current_board_size, current_komi, 0);
-            mcts.reset();
-            time_mgr.reset_clocks();
-            reply_ok(id_str);
-        } else if (cmd_name == "komi") {
-            std::string km_tok;
-            if (!(iss >> km_tok)) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            auto maybe_km = to_double(km_tok);
-            if (!maybe_km.has_value()) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            current_komi = *maybe_km;
-            game.set_komi(current_komi);
-            mcts.reset();
-            reply_ok(id_str);
-        } else if (cmd_name == "fixed_handicap" || cmd_name == "place_free_handicap") {
-            std::string n_tok;
-            if (!(iss >> n_tok)) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            auto maybe_n = to_int(n_tok);
-            if (!maybe_n.has_value() || *maybe_n < 2 || *maybe_n > 9) {
-                reply_err(id_str, "invalid number of stones");
-                continue;
-            }
-            if (game.get_black_cnt() > 0 || game.get_white_cnt() > 0 || game.get_history().has_started()) {
-                reply_err(id_str, "board not empty");
-                continue;
-            }
-            auto pts = get_fixed_handicap_points(current_board_size, *maybe_n);
-            if (pts.empty()) {
-                reply_err(id_str, "invalid number of stones");
-                continue;
-            }
-            game = Game(current_board_size, current_komi, *maybe_n);
-            mcts.reset();
-            std::ostringstream oss;
-            for (size_t i = 0; i < pts.size(); ++i) {
-                int16_t id = game.get_board().to_id(pts[i].r, pts[i].c);
-                game.place_setup(id, Color::Black);
-                if (i > 0) oss << " ";
-                oss << id_to_gtp_vertex(id, current_board_size);
-            }
-            reply_ok(id_str, oss.str());
-        } else if (cmd_name == "set_free_handicap") {
-            if (game.get_black_cnt() > 0 || game.get_white_cnt() > 0 || game.get_history().has_started()) {
-                reply_err(id_str, "board not empty");
-                continue;
-            }
-            std::vector<int16_t> ids;
-            std::string v_tok;
-            bool bad_vertex = false;
-            while (iss >> v_tok) {
-                int16_t id = -1;
-                if (!parse_move(v_tok, game, id)) {
-                    bad_vertex = true;
-                    break;
-                }
-                ids.push_back(id);
-            }
-            if (bad_vertex || ids.size() < 2 || ids.size() > 9) {
-                reply_err(id_str, "bad vertex list");
-                continue;
-            }
-            game = Game(current_board_size, current_komi, static_cast<int>(ids.size()));
-            mcts.reset();
-            bool ok = true;
-            for (int16_t id : ids) {
-                if (game.place_setup(id, Color::Black) != MoveStatus::Success) {
-                    ok = false;
-                    break;
-                }
-            }
-            if (!ok) {
-                game = Game(current_board_size, current_komi, 0);
-                reply_err(id_str, "bad vertex list");
-            } else {
-                reply_ok(id_str);
-            }
-        } else if (cmd_name == "play") {
-            std::string col_tok, vert_tok;
-            if (!(iss >> col_tok >> vert_tok)) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            Color color;
-            if (!parse_gtp_color(col_tok, color)) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            std::string vert_lower = to_lower_str(vert_tok);
-            if (vert_lower == "pass") {
-                if (!game.pass(color)) {
-                    reply_err(id_str, "illegal move");
-                } else {
-                    if (mcts) mcts->advance_tree(-1, MoveType::Pass, color);
-                    reply_ok(id_str);
-                }
-            } else if (vert_lower == "resign") {
-                if (!game.resign(color)) {
-                    reply_err(id_str, "illegal move");
-                } else {
-                    mcts.reset();
-                    reply_ok(id_str);
-                }
-            } else {
-                int16_t id = -1;
-                if (!parse_move(vert_tok, game, id)) {
-                    reply_err(id_str, "syntax error");
-                    continue;
-                }
-                MoveStatus st = game.play_move(id, color);
-                if (st != MoveStatus::Success) {
-                    reply_err(id_str, "illegal move");
-                } else {
-                    if (mcts) mcts->advance_tree(id, MoveType::Place, color);
-                    reply_ok(id_str);
-                }
-            }
-        } else if (cmd_name == "genmove") {
-            std::string col_tok;
-            if (!(iss >> col_tok)) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            Color color;
-            if (!parse_gtp_color(col_tok, color)) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            if (game.is_game_over() != EndgameStatus::NotOver) {
-                reply_ok(id_str, "pass");
-                continue;
-            }
-            MoveType prev_type = MoveType::DEFAULT;
-            const auto& hist = game.get_history().get_history();
-            if (!hist.empty()) {
-                prev_type = hist.back().type;
-            }
-            if (!mcts) {
-                mcts = std::make_unique<MCTSThreads>(game.get_board(), color, prev_type);
-            }
-            int move_time_ms = time_mgr.allocate_ms(game, color);
-            int16_t best_id = mcts->get_best_move(move_time_ms);
-            int rollouts = mcts->get_new_rollouts();
-            int total_visits = mcts->get_total_rollouts();
-            int rps = (move_time_ms > 0) ? static_cast<int>(static_cast<long long>(rollouts) * 1000 / move_time_ms) : 0;
-            std::cerr << "info: " << rollouts << " rollouts (" << rps << " rps) | tree visits: " << total_visits << "\n";
-            if (best_id == -1) {
-                game.pass(color);
-                mcts->advance_tree(-1, MoveType::Pass, color);
-                reply_ok(id_str, "pass");
-            } else {
-                MoveStatus st = game.play_move(best_id, color);
-                if (st == MoveStatus::Success) {
-                    mcts->advance_tree(best_id, MoveType::Place, color);
-                    reply_ok(id_str, id_to_gtp_vertex(best_id, game.get_size()));
-                } else {
-                    game.pass(color);
-                    mcts->advance_tree(-1, MoveType::Pass, color);
-                    reply_ok(id_str, "pass");
-                }
-            }
-        } else if (cmd_name == "undo") {
+        if (isAI && isAITurn()) {
+            // Undo the preceding human move too so Undo doesn't immediately re-trigger AI.
+            // If only the AI's opening move existed, restore it rather than forcing a re-search.
             if (!game.undo()) {
-                reply_err(id_str, "cannot undo");
-            } else {
-                mcts.reset();
-                reply_ok(id_str);
-            }
-        } else if (cmd_name == "time_settings") {
-            std::string main_tok, byo_tok, stones_tok;
-            if (!(iss >> main_tok >> byo_tok >> stones_tok)) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            auto maybe_main = to_int(main_tok);
-            auto maybe_byo = to_int(byo_tok);
-            auto maybe_stones = to_int(stones_tok);
-            if (!maybe_main.has_value() || !maybe_byo.has_value() || !maybe_stones.has_value() ||
-                *maybe_main < 0 || *maybe_byo < 0 || *maybe_stones < 0) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            time_mgr.set_time_settings(*maybe_main, *maybe_byo, *maybe_stones);
-            reply_ok(id_str);
-        } else if (cmd_name == "time_left") {
-            std::string col_tok, time_tok, stones_tok;
-            if (!(iss >> col_tok >> time_tok >> stones_tok)) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            Color color;
-            auto maybe_time = to_int(time_tok);
-            auto maybe_stones = to_int(stones_tok);
-            if (!parse_gtp_color(col_tok, color) || !maybe_time.has_value() || !maybe_stones.has_value() ||
-                *maybe_time < 0 || *maybe_stones < 0) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            time_mgr.set_time_left(color, *maybe_time, *maybe_stones);
-            reply_ok(id_str);
-        } else if (cmd_name == "final_score") {
-            if (game.is_game_over() == EndgameStatus::Resignation) {
-                auto resigned = game.get_resigned_player();
-                if (resigned.has_value()) {
-                    reply_ok(id_str, (*resigned == Color::Black) ? "W+R" : "B+R");
-                    continue;
-                }
-            }
-            double score = game.estimate_score();
-            std::ostringstream oss;
-            oss << std::fixed << std::setprecision(1);
-            if (score > 0.0) {
-                oss << "W+" << score;
-            } else if (score < 0.0) {
-                oss << "B+" << (-score);
-            } else {
-                oss << "0";
-            }
-            reply_ok(id_str, oss.str());
-        } else if (cmd_name == "final_status_list") {
-            std::string status_tok;
-            if (!(iss >> status_tok)) {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            status_tok = to_lower_str(status_tok);
-            if (status_tok != "dead" && status_tok != "alive" && status_tok != "seki") {
-                reply_err(id_str, "syntax error");
-                continue;
-            }
-            if (status_tok == "seki") {
-                reply_ok(id_str);
-                continue;
-            }
-            const Board& b = game.get_board();
-            std::array<bool, CELL_CNT> is_dead_root{};
-            if (game.is_game_over() == EndgameStatus::Pass || b.has_dead_stones()) {
-                for (int16_t i = 0; i < b.get_cell_cnt(); ++i) {
-                    if (b.is_dead_stone(i)) is_dead_root[b.get_root(i)] = true;
-                }
-            } else {
-                for (int16_t root : get_dead_group_roots(b, game.get_turn())) {
-                    is_dead_root[root] = true;
-                }
-            }
-            const bool want_dead = (status_tok == "dead");
-            std::array<bool, CELL_CNT> seen_root{};
-            std::ostringstream oss;
-            bool first_line = true;
-            for (int16_t i = 0; i < b.get_cell_cnt(); ++i) {
-                State s = b.get_cell_unchecked(i);
-                if (s != State::Black && s != State::White) continue;
-                int16_t root = b.get_root(i);
-                if (seen_root[root]) continue;
-                seen_root[root] = true;
-                if (is_dead_root[root] != want_dead) continue;
-                if (!first_line) oss << "\n";
-                first_line = false;
-                int16_t curr = root;
-                bool first_stone = true;
-                do {
-                    if (!first_stone) oss << " ";
-                    first_stone = false;
-                    oss << id_to_gtp_vertex(curr, b.get_size());
-                    curr = b.get_next_stone(curr);
-                } while (curr != root);
-            }
-            reply_ok(id_str, oss.str());
-        } else if (cmd_name == "showboard") {
-            std::ostringstream oss;
-            game.get_board().display(oss);
-            std::string out = oss.str();
-            while (!out.empty() && out.back() == '\n') {
-                out.pop_back();
-            }
-            reply_ok(id_str, out);
-        } else {
-            reply_err(id_str, "unknown command");
-        }
-    }
-}
-
-int main(int argc, char* argv[]) {
-    if (argc > 1) {
-        std::string first_arg = to_lower_str(argv[1]);
-        if (first_arg == "--gtp" || first_arg == "-gtp" || first_arg == "gtp") {
-            int gtp_time_ms = 1000;
-            if (argc > 2) {
-                auto maybe_ms = to_int(argv[2]);
-                if (maybe_ms.has_value() && *maybe_ms > 0) {
-                    gtp_time_ms = *maybe_ms;
-                }
-            }
-            Game gtp_game(19, 7.5, 0);
-            run_gtp(gtp_game, gtp_time_ms);
-            return 0;
-        }
-    }
-
-    std::cout << "==============================================================\n";
-    std::cout << "                     Go Game CLI Engine                       \n";
-    std::cout << "==============================================================\n";
-
-    Game game(9);
-    bool loaded = false;
-
-    // Check command line arguments:
-    // 1. main <file.sgf>
-    // 2. main <board_size> [handicap]
-    if (argc > 1) {
-        std::string arg1 = argv[1];
-        auto maybe_sz = to_int(arg1);
-        if (maybe_sz.has_value() && *maybe_sz >= 2 && *maybe_sz <= MAX_BOARD_WIDTH) {
-            int board_size = *maybe_sz;
-            int handicap = 0;
-            if (argc > 2) {
-                auto maybe_ha = to_int(argv[2]);
-                if (maybe_ha.has_value() && (*maybe_ha == 0 || (*maybe_ha >= 2 && *maybe_ha <= 9))) {
-                    handicap = *maybe_ha;
-                }
-            }
-            double komi = (handicap >= 2) ? 0.5 : 7.5;
-            game = Game(board_size, komi, handicap);
-            loaded = true;
-        } else {
-            if (game.load_from_file(arg1)) {
-                loaded = true;
-                std::cout << ">> Successfully loaded: " << arg1 << "\n";
-                std::cout << game.get_log() << "\n";
-            } else {
-                std::cout << ">> Failed to load: " << arg1 << "\n";
-                return 1;
+                game.redo();
+                hud.push("Nothing to undo!");
             }
         }
+    };
+
+    auto performRedo = [&] {
+        if (!game.redo()) {
+            hud.push("Nothing to redo!");
+            return;
+        }
+        if (isAI && isAITurn()) {
+            game.redo();
+        }
+    };
+
+    auto saveGame = [&](bool saveAs, bool quiet) -> bool {
+        if (!gameStarted) { 
+            if (!quiet) hud.push("Nothing to save yet."); 
+            return false; 
+        }
+        std::string path = currentSavePath;
+        if (saveAs) {
+            if (fileDialogAvailable()) {
+                auto picked = pickSaveFile(reinterpret_cast<void*>(window.getSystemHandle()),
+                                        savestore::savesDir(), savestore::defaultName(game.size()));
+                if (!picked) return false;                    // cancelled
+                path = *picked;
+            } 
+            else {
+                path = savestore::uniquePath(game.size());
+            }
+        }
+        else if (path.empty()) {
+            path = savestore::uniquePath(game.size());
+        }
+        path = savestore::withExtension(path);
+        if (!game.save(path)) { 
+            if (!quiet) hud.push("Save failed! Try again.");
+            return false; 
+        }
+        currentSavePath = path;
+        savestore::addRecent(path);
+        hasSaveFile = true;
+        if (!quiet) hud.push("Saved " + savestore::fileName(path));
+        return true;
+    }; 
+    auto autosave = [&] {
+        if (gameStarted && !game.isGameOver() && game.get_move_cnt() > 0) saveGame(false, true);
+    };   
+
+    auto startNewGame = [&] {
+        waitForAI();
+        autosave();
+        currentSavePath.clear(); //new game get new file
+        game.newGame(cfg.boardSize, cfg.komi, cfg.handicap); //mchau nho implement handicaps nhe :3
+        game.setAIConfig(cfg.mode == gameMode::PvAI, toAIDiff(cfg.difficulty), Color::White);
+        syncAIFromGame();
+        board.setBoardSize(cfg.boardSize);
+        board.setHover(std::nullopt);
+        viewingFinalBoard = false;
+        over = false;
+        gameStarted = true;
+        screen = screen::Game;
+        prevPhase = game.phase();
+        board.resetAnimation();
+    };
+
+    auto loadGame = [&](const std::string& path) -> bool {
+        waitForAI();                                    // the AI thread must not finish on the old position
+        if (!game.load(path)) { hud.push("Could not load " + savestore::fileName(path)); return false; }
+        board.setBoardSize(game.size());                // new size + clears the capture animations
+        board.setHover(std::nullopt);
+        board.resetAnimation();
+        viewingFinalBoard = false;
+        over = game.isGameOver();
+        prevPhase = game.phase();
+        gameStarted = true;
+        syncAIFromGame();                               // PvP or vs AI (and the AI's color) come from the file
+        currentSavePath = path;
+        savestore::addRecent(path);
+        screen = screen::Game;
+        hud.push("Loaded " + savestore::fileName(path));
+        return true;
+    };
+
+    auto loadFromDialog = [&] {
+        waitForAI();
+        if (!fileDialogAvailable()) { saved.refresh(); screen = screen::Saved; return; }   // no native dialog: use the list
+        if (auto picked = pickOpenFile(reinterpret_cast<void*>(window.getSystemHandle()), savestore::savesDir()))
+            loadGame(*picked);
+    };
+
+    auto checkEnd = [&] {
+        
+
+        EndgameStatus now = game.endgameStatus();
+    if (now == EndgameStatus::NotOver) {
+        over = false;
     }
+        if (over) return;
+        if (now == EndgameStatus::Pass) {
+            double s = game.score();
+            std::ostringstream os;
+            os << std::fixed << std::setprecision(1) << (s > 0 ? s : -s);
+            hud.push(std::string(s > 0 ? "White" : "Black") + " wins by " + os.str() + " points", 8.f);
+        }
+        else if (now == EndgameStatus::Resignation){
+            auto tmp = game.resignedPlayer();
+            if (!tmp) return;
+            
+            Color resigned_player = *tmp;
+            std::ostringstream os;
+            os << (resigned_player == Color::Black ? "White" : "Black");
+            os << " wins by resignation.";
+            hud.push(os.str());
+        }
+        else return;
+        over = true;
+    };
 
-    if (!loaded) {
-        std::cout << "Enter board size [2-" << MAX_BOARD_WIDTH << "] (default 9) [handicap 2-9], or 'load <filepath>': ";
-        std::string sz_line;
-        if (std::getline(std::cin, sz_line)) {
-            sz_line = strip(sz_line);
-            std::string sz_lower = sz_line;
-            for (char& ch : sz_lower) {
-                ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    sf::Clock clock;
+
+    auto makeHudStates = [&] {
+        const bool playing = (game.phase() == Phase::Playing);
+        return hudButtonStates{
+            playing && !aiThinking && !isAITurn(),      // canPass
+            playing && !aiThinking,                     // canResign
+            playing && !aiThinking,                     // canUndo
+            playing && !aiThinking,                     // canRedo
+            gameStarted && !aiThinking,                 // canSave
+            !aiThinking,                                // canLoad
+            gameStarted && !aiThinking,                 // canReset
+            true                                        // canMenu
+        };
+    };
+    
+    // audio.load();
+    themes.onChange([&](const theme& t) { 
+        audio.applyTheme(t);  
+    });
+
+    cfg.theme = static_cast<boardTheme>(static_cast<int>(themes.currentId()));
+    cfg.stones = loadStoneStyle();
+
+    auto applySettings = [&] {
+        themes.set(static_cast<themeID>(static_cast<int>(cfg.theme)));
+        board.setStoneStyle(cfg.stones);
+        saveStoneStyle(cfg.stones);
+        audio.setMusicOn(cfg.bgmOn);
+        audio.setSfxVolume(cfg.sfxOn ? 70.f : 0.f);
+        themes.saveChoice();
+    };
+    applySettings();
+
+    while (window.isOpen()) {
+        sf::Event e;
+        while (window.pollEvent(e)) {
+            if (e.type == sf::Event::Resized) {
+                window.setView(makeLetterboxView({e.size.width, e.size.height}));
             }
 
-            // Check if user entered 'load <file>' or a direct .sgf file path
-            if (sz_lower.rfind("load ", 0) == 0 || sz_lower.rfind("l ", 0) == 0 ||
-                (sz_line.size() > 4 && sz_line.substr(sz_line.size() - 4) == ".sgf")) {
-                std::string path = sz_line;
-                if (sz_lower.rfind("load ", 0) == 0) path = strip(sz_line.substr(5));
-                else if (sz_lower.rfind("l ", 0) == 0) path = strip(sz_line.substr(2));
-
-                if (path.size() >= 2 && path.front() == '"' && path.back() == '"') {
-                    path = path.substr(1, path.size() - 2);
-                }
-                if (game.load_from_file(path)) {
-                    loaded = true;
-                    std::cout << ">> Successfully loaded: " << path << "\n";
-                    std::cout << game.get_log() << "\n";
-                } else {
-                    std::cout << ">> SGF loading failed: invalid syntax or unsupported format.\n";
-                    return 1;
-                }
+            if (e.type == sf::Event::Closed) {
+                waitForAI();
+                window.close();
             }
 
-            if (!loaded) {
-                int board_size = 9;
-                int handicap = 0;
-                bool handicap_specified = false;
+            sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
 
-                if (!sz_line.empty()) {
-                    std::istringstream iss(sz_line);
-                    int s_val = 0, h_val = 0;
-                    if (iss >> s_val) {
-                        if (s_val >= 2 && s_val <= MAX_BOARD_WIDTH) {
-                            board_size = s_val;
-                        } else {
-                            std::cout << "Invalid board size, defaulting to 9x9.\n";
+            // AI-assisted: see AI43, AI44
+
+            if (screen == screen::Menu) {
+                menu.handleEvent(e, mouse);
+                switch (menu.takeAction()) {
+                    case menuAction::newGame:
+                        startNewGame();
+                        break;
+                    case menuAction::resume:
+                        if (gameStarted)
+                            screen = screen::Game;
+                        else {
+                            const std::string latest = savestore::latestPath();
+                            if (latest.empty() || !loadGame(latest)) screen = screen::Menu;
                         }
-                        if (iss >> h_val) {
-                            handicap_specified = true;
-                            if (h_val == 0 || (h_val >= 2 && h_val <= 9 && h_val < board_size * board_size)) {
-                                handicap = h_val;
-                            } else {
-                                std::cout << "Invalid handicap count (must be 0 or 2-9), defaulting to 0.\n";
+                        /*else {
+                            waitForAI();
+                            if (game.load()) {
+                                screen = screen::Game;
+                                board.setBoardSize(game.size());
+                                gameStarted = true;
+                                over = game.isGameOver();
+                                prevPhase = game.phase();
+                                board.setHover(std::nullopt);
+                                syncAIFromGame();
                             }
-                        }
+                            else screen = screen::Menu;
+                        }*/
+                        break;
+                    case menuAction::openSaved: 
+                        saved.refresh();
+                        screen = screen::Saved;
+                        break;
+                    case menuAction::Settings:
+                        placeholderTitle = "Settings";
+                        screen = screen::Settings;
+                        break;
+                    case menuAction::None:
+                        break;
+                    case menuAction::exitGame:
+                        waitForAI();
+                        autosave(); // optional, if you want to save an active game on exit
+                        window.close();
+                        break;
+                }
+                continue;
+            }
+            if (screen == screen::Saved) {
+            switch (saved.handleEvent(e, mouse)) {
+                case savedAction::Load:
+                    if (!loadGame(saved.chosenPath())) saved.setNotice("Could not load that file");
+                    break;
+                case savedAction::Browse: 
+                    loadFromDialog();
+                    break;
+                case savedAction::Back: 
+                    screen = screen::Menu;
+                    break;
+                case savedAction::None: break;
+            }
+            continue;
+            }
+
+            if (screen == screen::Placeholder) {
+                if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Escape) screen = screen::Menu;
+                continue;
+            }
+
+            if (e.type == sf::Event::MouseMoved)
+                board.setHover((game.phase() == Phase::Playing && !aiThinking && !isAITurn()) ? board.pixelToGrid(mouse) : std::nullopt);
+
+            if (screen == screen::GameOver) {
+                if (e.type == sf::Event::MouseButtonPressed && e.mouseButton.button == sf::Mouse::Left) {
+                    if (goNewBtn.contains(mouse)) {
+                        viewingFinalBoard = false;
+                        startNewGame();
+                    } 
+                    else if (goViewBtn.contains(mouse)) {
+                        viewingFinalBoard = true;
+                        screen = screen::Game;   
+                    }
+                    else if (goMenuBtn.contains(mouse)) {
+                        viewingFinalBoard = false;
+                        screen = screen::Menu;
                     }
                 }
+                if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Escape) {
+                    viewingFinalBoard = false;
+                    screen = screen::Menu;
+                }
+                continue;
+            }
 
-                // If handicap wasn't given on the same line, prompt for it
-                if (!handicap_specified) {
-                    std::cout << "Enter handicap stones [0, 2-9] (default 0): ";
-                    std::string h_line;
-                    if (std::getline(std::cin, h_line)) {
-                        h_line = strip(h_line);
-                        if (!h_line.empty()) {
-                            try {
-                                int val = std::stoi(h_line);
-                                if (val == 0 || (val >= 2 && val <= 9 && val < board_size * board_size)) {
-                                    handicap = val;
-                                } else {
-                                    std::cout << "Invalid handicap count (must be 0 or 2-9), defaulting to 0.\n";
+
+            if (e.type == sf::Event::MouseButtonPressed && e.mouseButton.button == sf::Mouse::Left) {
+                bool clickedBoardOrMarking = false;
+                switch (game.phase()) {
+                    case Phase::Marking:
+                        if (doneBtn.contains(mouse)) {
+                            game.confirmScore();
+                            clickedBoardOrMarking = true;
+                        }
+                        else if (resumeBtn.contains(mouse)) {
+                            game.resumePlay();
+                            hud.push("Back to play");
+                            clickedBoardOrMarking = true;
+                        }
+                        else if (auto p = board.pixelToGrid(mouse)) {
+                            game.toggleDeadGroup(p -> x, p -> y);
+                            clickedBoardOrMarking = true;
+                        }
+                        break;
+                    case Phase::Playing:
+                        if (aiThinking || isAITurn()) break;
+                        if (auto p = board.pixelToGrid(mouse)) {
+                            clickedBoardOrMarking = true;
+                            MoveInfo m = game.play(p->x, p->y);
+                            switch (m.result) {
+                                case MoveStatus::Success:
+                                    if (m.captured > 0) {
+                                        hud.push("Captured " + std::to_string(m.captured) + " stones!");
+                                        audio.playCapture();
+                                    }
+                                    else audio.playStone();                            
+                                    break;
+                                case MoveStatus::Occupied: 
+                                    hud.push("That point is already occupied!");
+                                    audio.playError(); 
+                                    break;
+                                case MoveStatus::Ko:  
+                                    hud.push("Ko/Superko violation!");
+                                    audio.playError(); 
+                                    break;
+                                case MoveStatus::Suicide:  
+                                    hud.push("Suicide is not allowed!");
+                                    audio.playError(); 
+                                    break;
+                                case MoveStatus::GameEnded: 
+                                    hud.push("The game is over!"); 
+                                    audio.playError();
+                                    break;
+                                case MoveStatus::OutOfBounds:  
+                                    hud.push("Out of bounds!");
+                                    audio.playError(); 
+                                    break;
+                                case MoveStatus::InvalidCommand:  
+                                    hud.push("Unknown command. Try again!");
+                                    audio.playError(); 
+                                    break;
+                                default: break;
                                 }
-                            } catch (...) {
-                                std::cout << "Invalid input, defaulting to 0 handicap.\n";
                             }
-                        }
+                            break;
+                        case Phase::Finished: 
+                            break;
+                }
+                if (!clickedBoardOrMarking) {
+                    hudAction act = hud.handleClick(mouse, 800.f, makeHudStates());
+                    switch (act) {
+                        case hudAction::Pass:
+                            if (game.phase() == Phase::Playing) {
+                                int who = game.currentPlayer();
+                                if (game.pass()) hud.push(who == 1 ? "Black passed." : "White passed.");
+                            }
+                            break;
+                        case hudAction::Resign:
+                            if (!game.resign()) hud.push("The game is already over!");
+                            break;
+                        case hudAction::Undo:
+                            if (game.phase() == Phase::Playing && !aiThinking) performUndo();
+                            break;
+                        case hudAction::Redo:
+                            if (game.phase() == Phase::Playing && !aiThinking) performRedo();
+                            break;
+                        case hudAction::Save:
+                            saveGame(false, false);
+                            break;
+                        case hudAction::SaveAs:
+                            saveGame(true, false); 
+                            break;
+                            // mchau pls add this when you have time    
+
+                            //hud.push("Load not implemented yet.");
+                            /*if (game.load()) {
+                                board.setBoardSize(game.size());
+                                board.setHover(std::nullopt);
+                                board.resetAnimation();
+                                viewingFinalBoard = false;
+                                over = game.isGameOver();
+                                prevPhase = game.phase();
+                                gameStarted = true;
+                                syncAIFromGame();
+                                hud.push("Game loaded!");
+                            }
+                            else {
+                                hud.push("Load failed! No valid save found.");
+                            }*/
+
+                        case hudAction::Reset:
+                            waitForAI();
+                            autosave();
+                            board.resetAnimation();
+                            currentSavePath.clear();
+                            game.newGame();
+                            viewingFinalBoard = false;
+                            over = false;
+                            prevPhase = game.phase();
+                            hud.push("Board reset!");
+                            break;
+                        case hudAction::Menu:
+                            waitForAI();
+                            screen = screen::Menu;
+                            autosave();
+                            break;
+                        case hudAction::None:
+                            break;
                     }
                 }
-
-                double komi = (handicap >= 2) ? 0.5 : 7.5;
-                try {
-                    game = Game(board_size, komi, handicap);
-                } catch (const std::exception& e) {
-                    std::cout << ">> Error initializing game: " << e.what() << ", defaulting to 9x9 even game.\n";
-                    game = Game(9);
-                }
             }
-        } else {
-            game = Game(9);
-        }
-    }
-
-    if (!loaded) {
-        clear_screen();
-    }
-    print_help();
-
-    std::optional<Color> auto_ai_color = std::nullopt;
-    bool bot_vs_bot = false;
-    int ai_time_ms = 1000;
-
-    auto sync_ai_from_game = [&]() {
-        bot_vs_bot = false;
-        if (game.get_is_ai()) {
-            auto_ai_color = game.get_ai_color();
-            switch (game.get_ai_difficulty()) {
-                case Difficulty::Easy:   ai_time_ms = 100; break;
-                case Difficulty::Medium: ai_time_ms = 500; break;
-                case Difficulty::Hard:   ai_time_ms = 3000; break;
-            }
-        } else {
-            auto_ai_color = std::nullopt;
-        }
-    };
-    sync_ai_from_game();
-
-    // AI-assisted: see AI78 - persistent MCTS instance across turns for tree reuse
-    std::unique_ptr<MCTSThreads> mcts = nullptr;
-
-    auto play_ai_turn = [&](Color turn_color, int limit_ms) {
-        const char* ai_str = (turn_color == Color::Black) ? "Black (X)" : "White (O)";
-        MoveType prev_type = MoveType::DEFAULT;
-        const auto& hist = game.get_history().get_history();
-        if (!hist.empty()) {
-            prev_type = hist.back().type;
-        }
-
-        std::cout << ">> AI [" << ai_str << "] is thinking (" << limit_ms << " ms)...\n" << std::flush;
-        if (!mcts) {
-            mcts = std::make_unique<MCTSThreads>(game.get_board(), turn_color, prev_type);
-        }
-        int16_t best_id = mcts->get_best_move(limit_ms);
-
-        clear_screen();
-        int rollouts = mcts->get_new_rollouts();
-        int total_visits = mcts->get_total_rollouts();
-        int rps = (limit_ms > 0) ? static_cast<int>(static_cast<long long>(rollouts) * 1000 / limit_ms) : 0;
-        if (best_id == -1) {
-            game.pass();
-            mcts->advance_tree(-1, MoveType::Pass, turn_color);
-            std::cout << ">> AI [" << ai_str << "] passed (" << rollouts << " rollouts, " << rps
-                      << " rps | tree visits: " << total_visits << ").\n";
-        } else {
-            MoveStatus st = game.play_move(best_id);
-            if (st == MoveStatus::Success) {
-                mcts->advance_tree(best_id, MoveType::Place, turn_color);
-                Point pt = toPoint(best_id, game.get_size());
-                char col_ch = static_cast<char>((pt.c < 8) ? ('A' + pt.c) : ('A' + pt.c + 1));
-                int go_row = game.get_size() - pt.r;
-                std::cout << ">> AI [" << ai_str << "] placed at (" << pt.r << ", " << pt.c
-                          << ") [" << col_ch << go_row << "] ("
-                          << rollouts << " rollouts, " << rps << " rps | tree visits: "
-                          << total_visits << ").\n";
-            } else {
-                game.pass();
-                mcts->advance_tree(-1, MoveType::Pass, turn_color);
-                std::cout << ">> AI [" << ai_str << "] fallback passed.\n";
-            }
-        }
-    };
-
-    while (true) {
-        game.display();
-
-        int hand = game.get_history().get_handicap_cnt();
-        int total_placed = static_cast<int>(game.get_history().get_added_black().size() + game.get_history().get_history().size());
-
-        Color turn = game.get_turn();
-        const char* turn_str = (turn == Color::Black) ? "Black (X)" : "White (O)";
-
-        std::cout << "\nStones -> Black (X): " << game.get_black_cnt()
-                  << " | White (O): " << game.get_white_cnt() << "\n";
-        if (hand >= 2) {
-            std::cout << "Handicap: " << hand << " stones | Komi: " << game.get_komi() << "\n";
-        }
-
-        EndgameStatus endgame = game.is_game_over();
-        if (endgame == EndgameStatus::NotOver && total_placed >= hand &&
-            (bot_vs_bot || (auto_ai_color.has_value() && *auto_ai_color == turn))) {
-            int max_moves = game.get_size() * game.get_size() * 3;
-            if (static_cast<int>(game.get_history().get_history().size()) >= max_moves) {
-                clear_screen();
-                std::cout << ">> Max move limit reached (" << max_moves << " moves). Forcing pass.\n";
-                game.pass();
-                if (mcts) mcts->advance_tree(-1, MoveType::Pass, turn);
-            } else {
-                play_ai_turn(turn, ai_time_ms);
-            }
-            continue;
-        }
-        if (endgame != EndgameStatus::NotOver) {
-            bot_vs_bot = false;
-        }
-
-        if (endgame == EndgameStatus::Pass) {
-            std::cout << "\n*** Game Over (Both players passed consecutively) ***\n";
-            print_score(game);
-            std::cout << "Enter 'undo' (u) to resume, 'save' to save, 'load <file>' to load, or 'quit' (q) to exit: ";
-        } else if (endgame == EndgameStatus::Resignation) {
-            std::optional<Color> resigned = game.get_resigned_player();
-            const char* loser_str = (resigned == Color::Black) ? "Black (X)" : "White (O)";
-            const char* winner_str = (resigned == Color::Black) ? "WHITE (O)" : "BLACK (X)";
-            const char* code_str = (resigned == Color::Black) ? "W+R" : "B+R";
-            std::cout << "\n*** Game Over (" << loser_str << " resigned) ***\n";
-            std::cout << ">>> Result: " << winner_str << " wins by resignation (" << code_str << ")!\n";
-            std::cout << "Enter 'undo' (u) to resume, 'save' to save, 'load <file>' to load, or 'quit' (q) to exit: ";
-        } else {
-            if (total_placed < hand) {
-                std::cout << "[Black (X) - Handicap stone " << (total_placed + 1) << "/" << hand << "] Enter move: ";
-            } else {
-                std::cout << "[" << turn_str << "] Enter move or command: ";
-            }
-        }
-
-        std::string line;
-        if (!std::getline(std::cin, line)) break;
-
-        size_t first = line.find_first_not_of(" \t\r\n");
-        if (first == std::string::npos) {
-            clear_screen();
-            continue;
-        }
-        size_t last = line.find_last_not_of(" \t\r\n");
-        std::string cmd = line.substr(first, last - first + 1);
-
-        std::string cmd_lower = cmd;
-        for (char& ch : cmd_lower) {
-            ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-        }
-
-        if (cmd_lower == "quit" || cmd_lower == "q" || cmd_lower == "exit") {
-            std::cout << "Goodbye!\n";
-            break;
-        } else if (cmd_lower == "ai" || cmd_lower.rfind("ai ", 0) == 0) {
-            if (game.is_game_over() != EndgameStatus::NotOver) {
-                clear_screen();
-                std::cout << ">> Cannot run AI: game is already over.\n";
-                continue;
-            }
-            if (total_placed < hand) {
-                clear_screen();
-                std::cout << ">> Finish placing handicap stones first!\n";
-                continue;
-            }
-            int limit_ms = ai_time_ms;
-            if (cmd_lower.size() > 3) {
-                auto maybe_ms = to_int(strip(cmd.substr(3)));
-                if (maybe_ms.has_value() && *maybe_ms > 0) {
-                    limit_ms = *maybe_ms;
-                }
-            }
-            play_ai_turn(turn, limit_ms);
-        } else if (cmd_lower == "aivai" || cmd_lower.rfind("aivai ", 0) == 0 ||
-                   cmd_lower == "bvb"   || cmd_lower.rfind("bvb ", 0) == 0) {
-            if (game.is_game_over() != EndgameStatus::NotOver) {
-                clear_screen();
-                std::cout << ">> Cannot run Bot-vs-Bot: game is already over.\n";
-                continue;
-            }
-            if (total_placed < hand) {
-                clear_screen();
-                std::cout << ">> Finish placing handicap stones first!\n";
-                continue;
-            }
-            size_t space_pos = cmd_lower.find(' ');
-            if (space_pos != std::string::npos) {
-                auto maybe_ms = to_int(strip(cmd_lower.substr(space_pos + 1)));
-                if (maybe_ms.has_value() && *maybe_ms > 0) {
-                    ai_time_ms = *maybe_ms;
-                }
-            }
-            bot_vs_bot = true;
-            auto_ai_color = std::nullopt;
-            game.set_ai_config(false);
-            mcts.reset();
-            std::cout << ">> Bot-vs-Bot started (" << ai_time_ms << " ms per move).\n";
-            play_ai_turn(turn, ai_time_ms);
-        } else if (cmd_lower == "gtp" || cmd_lower.rfind("gtp ", 0) == 0) {
-            mcts.reset();
-            if (cmd_lower.size() > 4) {
-                auto maybe_ms = to_int(strip(cmd_lower.substr(4)));
-                if (maybe_ms.has_value() && *maybe_ms > 0) {
-                    ai_time_ms = *maybe_ms;
-                }
-            }
-            run_gtp(game, ai_time_ms);
-            break;
-        } else {
-            clear_screen();
-            if (cmd_lower == "help" || cmd_lower == "h") {
-                print_help();
-            } else if (cmd_lower == "score" || cmd_lower == "s") {
-                print_score(game);
-            } else if (cmd_lower == "save") {
-                if (game.save()) {
-                    std::cout << ">> Game saved successfully.\n";
-                } else {
-                    std::cout << ">> Failed to save game.\n";
-                }
-            } else if (cmd_lower.rfind("load ", 0) == 0 || cmd_lower.rfind("l ", 0) == 0) {
-                size_t space_pos = cmd.find(' ');
-                std::string path = strip(cmd.substr(space_pos + 1));
-                if (path.size() >= 2 && path.front() == '"' && path.back() == '"') {
-                    path = path.substr(1, path.size() - 2);
-                }
-                Game temp_game;
-                if (temp_game.load_from_file(path)) {
-                    game = std::move(temp_game);
-                    sync_ai_from_game();
-                    mcts.reset();
-                    std::cout << ">> Successfully loaded: " << path << "\n";
-                    std::cout << game.get_log() << "\n";
-                } else {
-                    std::cout << ">> SGF loading failed: could not open or parse file.\n";
-                }
-            } else if (cmd_lower == "undo" || cmd_lower == "u") {
-                if (game.undo()) {
-                    if (auto_ai_color.has_value() && game.get_turn() == *auto_ai_color) {
-                        game.undo();
-                    }
-                    mcts.reset();
-                    std::cout << ">> Undid last move.\n";
-                } else {
-                    std::cout << ">> Nothing to undo!\n";
-                }
-            } else if (cmd_lower == "redo" || cmd_lower == "r") {
-                if (game.redo()) {
-                    mcts.reset();
-                    std::cout << ">> Redid move.\n";
-                } else {
-                    std::cout << ">> Nothing to redo!\n";
-                }
-            } else if (cmd_lower == "pass" || cmd_lower == "p") {
-                if (game.pass()) {
-                    if (mcts) mcts->advance_tree(-1, MoveType::Pass, turn);
-                    std::cout << ">> " << turn_str << " passed.\n";
-                } else {
-                    std::cout << ">> Cannot pass: game is already over.\n";
-                }
-            } else if (cmd_lower == "resign") {
-                if (game.resign()) {
-                    mcts.reset();
-                    std::cout << ">> " << turn_str << " resigned.\n";
-                } else {
-                    std::cout << ">> Cannot resign: game is already over.\n";
-                }
-            } else if (cmd_lower == "pvai" || cmd_lower.rfind("pvai ", 0) == 0) {
-                mcts.reset();
-                std::string arg = (cmd_lower.size() > 5) ? strip(cmd_lower.substr(5)) : "w";
-                if (arg == "off" || arg == "none" || arg == "pvp") {
-                    auto_ai_color = std::nullopt;
-                    game.set_ai_config(false);
-                    std::cout << ">> PvAI disabled (PvP mode).\n";
-                } else if (arg == "b" || arg == "black") {
-                    auto_ai_color = Color::Black;
-                    game.set_ai_config(true, Difficulty::Hard, Color::Black);
-                    std::cout << ">> PvAI enabled: AI playing as Black (X).\n";
-                } else {
-                    auto_ai_color = Color::White;
-                    game.set_ai_config(true, Difficulty::Hard, Color::White);
-                    std::cout << ">> PvAI enabled: AI playing as White (O).\n";
-                }
-            } else {
-                if (game.is_game_over() != EndgameStatus::NotOver) {
-                    std::cout << ">> Game is over! Use 'undo', 'save', 'load <file>', or 'quit'.\n";
-                    continue;
-                }
-
-                int16_t move_id = -1;
-                if (!parse_move(cmd, game, move_id)) {
-                    std::cout << ">> Invalid command or coordinate! Type 'help' for usage.\n";
-                    continue;
-                }
-
-                MoveStatus status = game.play_move(move_id);
-                switch (status) {
-                    case MoveStatus::Success: {
-                        if (mcts) mcts->advance_tree(move_id, MoveType::Place, turn);
-                        Point pt = toPoint(move_id, game.get_size());
-                        if (total_placed < hand) {
-                            std::cout << ">> Black (X) placed handicap stone " << (total_placed + 1) << "/" << hand
-                                      << " at (" << pt.r << ", " << pt.c << ").\n";
-                        } else {
-                            std::cout << ">> " << turn_str << " placed at (" << pt.r << ", " << pt.c << ").\n";
+            if (e.type == sf::Event::KeyPressed) {
+                switch (e.key.code) {
+                    case sf::Keyboard::Escape: 
+                        waitForAI();
+                        screen = screen::Menu; 
+                        autosave();
+                        break;
+                    case sf::Keyboard::P: {
+                        if (game.phase() == Phase::Playing && !aiThinking && !isAITurn()) {
+                            int who = game.currentPlayer();
+                            if (game.pass()) hud.push(who == 1 ? "Black passed." : "White passed.");
                         }
                         break;
                     }
-                    case MoveStatus::Occupied:
-                        std::cout << ">> Illegal move: intersection is already occupied!\n";
+                    case sf::Keyboard::Left: 
+                        if (game.phase() == Phase::Playing && !aiThinking) {
+                            performUndo();
+                        }
                         break;
-                    case MoveStatus::Suicide:
-                        std::cout << ">> Illegal move: suicide is not allowed!\n";
+                    case sf::Keyboard::Right: 
+                        if (game.phase() == Phase::Playing && !aiThinking) {
+                            performRedo();
+                        }
                         break;
-                    case MoveStatus::Ko:
-                        std::cout << ">> Illegal move: positional superko / ko violation!\n";
+                    case sf::Keyboard::N: 
+                        if (aiThinking) break;
+                        waitForAI();
+                        autosave();
+                        board.resetAnimation();
+                        currentSavePath.clear();
+                        game.newGame(); 
+                        viewingFinalBoard = false;
+                        over = false;
+                        prevPhase = game.phase();
+                        hud.push("Board reset!"); 
                         break;
-                    case MoveStatus::OutOfBounds:
-                        std::cout << ">> Illegal move: coordinate is out of bounds!\n";
+                    case sf::Keyboard::R: 
+                        if (aiThinking) break;
+                        if (!game.resign()) hud.push("The game is already over!"); 
                         break;
-                    case MoveStatus::GameEnded:
-                        std::cout << ">> Cannot play: game is already over!\n";
+                    case sf::Keyboard::S: 
+                        if (aiThinking) break;
+                        saveGame(e.key.shift, false); //save as (shift + S)
                         break;
-                    case MoveStatus::InvalidCommand:
-                        std::cout << ">> Illegal move: invalid command!\n";
+                    case sf::Keyboard::M:
                         break;
+                    default: break;
                 }
             }
         }
-    }
+        sf::Vector2f mouseNow = window.mapPixelToCoords(sf::Mouse::getPosition(window));
 
-    return 0;
+        if (screen == screen::Game && isAITurn() && !aiThinking) {
+            board.setHover(std::nullopt);
+            AISearchInput input = game.captureAIInput();
+            aiThinking = true;
+            aiFuture = std::async(std::launch::async, [&game, input]() {
+                return game.computeAIMove(input.board, input.color, input.lastMoveType);
+            });
+        }
+        if (aiThinking && aiFuture.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) {
+            int16_t moveId = aiFuture.get();
+            aiThinking = false;
+            if (screen == screen::Game && isAITurn()) {
+                MoveInfo m = game.applyAIMove(moveId);
+                if (m.result == MoveStatus::Success) {
+                    if (m.is_pass) {
+                        hud.push("AI passed.");
+                    } else if (m.captured > 0) {
+                        hud.push("Captured " + std::to_string(m.captured) + " stones!");
+                        audio.playCapture();
+                    } else {
+                        audio.playStone();
+                    }
+                }
+            }
+        }
+
+        game.syncPhase();
+        Phase ph = game.phase();
+        if (ph != prevPhase) {
+            // std::cout << "phase " << static_cast<int>(prevPhase) << " -> " << static_cast<int>(ph) << "\n";   // temporary
+            if (ph == Phase::Marking) {
+                viewingFinalBoard = false;
+                hud.push("Both players passed.\nClick the stone to mark dead.", 4.f);
+            }
+            if (ph == Phase::Finished && screen == screen::Game && !viewingFinalBoard) screen = screen::GameOver;
+            prevPhase = ph;
+        }
+        if (screen == screen::GameOver) {
+            goNewBtn.setHover(goNewBtn.contains(mouseNow));
+            goViewBtn.setHover(goViewBtn.contains(mouseNow));
+            goMenuBtn.setHover(goMenuBtn.contains(mouseNow));
+        }
+
+        if (screen == screen::Saved) saved.update(mouseNow);
+        
+        bool marking = (ph == Phase::Marking);
+        resumeBtn.setHover(marking && resumeBtn.contains(mouseNow));
+        doneBtn.setHover(marking && doneBtn.contains(mouseNow));
+        hud.updateButtons(mouseNow, 800.f, makeHudStates());
+        
+        bool canResume = (gameStarted && game.phase() != Phase::Finished || hasSaveFile);
+        menu.update(mouseNow, canResume);
+        if (menu.takeSettingsChanged()) {
+            applySettings();
+        }
+
+        float dt = clock.restart().asSeconds();
+        hud.update(dt);
+        audio.update(dt);
+
+        const theme& th = themes.current();
+        window.clear(th.windowBg);
+
+        if (screen != screen::Game) {
+            if (const sf::Texture* tex = themes.menuBg()) window.draw(coverSprite(*tex, 1150.f, 800.f));
+            if (th.menuDimAlpha > 0) { dim.setFillColor(sf::Color(0, 0, 0, th.menuDimAlpha)); window.draw(dim); }
+        }
+        
+        switch (screen) { // AI-assisted: see AI43, AI44
+            case screen::Menu: 
+                menu.draw(window);
+                break;
+
+            case screen::Placeholder:
+                textCentered(window, placeholderTitle, fonts.title_bold, 48, {575.f, 250.f}, th.accent);
+                textCentered(window, "Coming soon", fonts.body, 26, {575.f, 340.f}, th.textPrimary);
+                textCentered(window, "(Press Esc to go back)", fonts.body, 26, {575.f, 380.f}, th.textPrimary);
+                break;
+            
+            case screen::Saved:
+                saved.draw(window);
+                break;
+
+            case screen::Game: {
+                Phase dp = game.phase();
+                std::string headline, subline;
+                if (dp == Phase::Marking) {
+                    headline = "Mark dead stones";
+                    subline = marginText(game.score());
+                }
+                else if (dp == Phase::Finished) {
+                    if (auto who = game.resignedPlayer()) {
+                        subline = (*who == Color::Black) ? "Black resigned" : "White resigned";
+                        headline = (*who == Color::Black) ? "White wins" : "Black wins";
+                    }
+                    else {
+                        double s = game.score();
+                        headline = (s > 0) ? "White wins" : "Black wins";
+                        subline = marginText(s);
+                    }
+                }
+                std::optional<GridPos> last;
+                if (auto m = game.lastMove()) last = GridPos{m -> first, m -> second};
+                
+                board.draw(window, stoneAt, game.currentPlayer(), last, isDead);
+                hud.draw(window, 800.f, game.currentPlayer(), game.isGameOver(), game.blackStones(), game.whiteStones(), headline, subline);
+                
+                if (dp == Phase::Marking) {
+                    resumeBtn.draw(window);
+                    doneBtn.draw(window);
+                }
+                break;
+            }
+            
+            case screen::GameOver: {
+                box.setFillColor(withAlpha(th.hudPanel, 245));
+                box.setOutlineColor(th.accent);
+                divider.setFillColor(withAlpha(th.accent, 120));
+
+                board.draw(window, stoneAt, game.currentPlayer(), std::nullopt, isDead);
+                window.draw(overlay);
+                window.draw(box);
+
+                std::string result, detail;
+                if (auto who = game.resignedPlayer()) {
+                    double s = game.score();
+                    result = (*who == Color::Black) ? "Black resigned" : "White resigned";
+                    detail = (*who == Color::Black) ? "White wins" : "Black wins";
+                }
+                else {
+                    double s = game.score();
+                    if (s > 0.0) {
+                        result = "White wins";
+                        detail = marginText(s);
+                    }
+                    else if (s < 0.0) {
+                        result = "Black wins";
+                        detail = marginText(s);
+                    }
+                    else {
+                        result = "Tie game";
+                        detail = "Score is even (0.0)";
+                    }
+                }
+                textCentered(window, "GAME OVER", fonts.title_bold, 52, {575.f, 230.f}, th.accent);
+                textCentered(window, result, fonts.title_bold, 36, {575.f, 305.f}, th.textPrimary);
+                textCentered(window, detail, fonts.body, 22, {575.f, 365.f}, mixColor(th.hudPanel, th.textPrimary, 0.8f));
+                window.draw(divider);
+                goNewBtn.draw(window);
+                goViewBtn.draw(window);
+                goMenuBtn.draw(window);
+                break;
+            }
+        }   
+        window.display();
+    }
 }
