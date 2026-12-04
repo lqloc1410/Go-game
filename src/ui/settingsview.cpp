@@ -58,8 +58,8 @@ int settingsView::slotOf(Row r) {
 
 settingsView::settingsView(const Fonts& fonts, gameCfg& cfg, userPrefs& prefs)
     : fonts_(fonts), cfg_(cfg), prefs_(prefs),
-      bgmSlider_({660.f, yOf(1)}, 230.f, prefs.audio.bgmVolume),
-      sfxSlider_({660.f, yOf(3)}, 230.f, prefs.audio.sfxVolume),
+      bgmSlider_({640.f, yOf(1)}, 230.f, prefs.audio.bgmVolume),
+      sfxSlider_({640.f, yOf(3)}, 230.f, prefs.audio.sfxVolume),
       resetBtn_("Reset all", {575.f - 120.f, 680.f}, {220.f, 44.f}, fonts.body),
       backBtn_("Back", {575.f + 120.f, 680.f}, {220.f, 44.f}, fonts.body) {
     const sf::Font& f = fonts.body;

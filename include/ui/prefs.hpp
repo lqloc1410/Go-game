@@ -7,6 +7,6 @@ struct userPrefs {
     audioSettings audio;
 
     void reset() { *this = userPrefs{}; }
-    void load(const std::string& path = "prefs.cfg");
-    void save(const std::string& path = "prefs.cfg") const;
+    void load(const std::string& path = "");
+    void save(const std::string& path = "") const;
 };

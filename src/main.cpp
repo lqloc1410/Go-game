@@ -367,6 +367,11 @@ int main() {
                         settingsUi.refresh();
                         screen = screen::Settings;
                         break;
+                    case menuAction::exitGame:
+                        waitForAI();
+                        persistSettings();
+                        window.close();
+                        break;
                     case menuAction::None:
                         break;
                 }
@@ -553,6 +558,7 @@ int main() {
                         case hudAction::Reset:
                             waitForAI();
                             autosave();
+                            board.resetAnimation();
                             currentSavePath.clear();
                             game.newGame();
                             viewingFinalBoard = false;
@@ -598,6 +604,7 @@ int main() {
                         if (aiThinking) break;
                         waitForAI();
                         autosave();
+                        board.resetAnimation();
                         currentSavePath.clear();
                         game.newGame(); 
                         viewingFinalBoard = false;
@@ -612,10 +619,6 @@ int main() {
                     case sf::Keyboard::S: 
                         if (aiThinking) break;
                         saveGame(e.key.shift, false); //save as (shift + S)
-                        break;
-                    case sf::Keyboard::L: 
-                        if (aiThinking) break;
-                        loadFromDialog();
                         break;
                     case sf::Keyboard::M:
                         break;

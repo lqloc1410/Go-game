@@ -165,9 +165,8 @@ void menuView::onClick(int i) {
             else if (i == 1) action = menuAction::resume;
             else if (i == 2) action = menuAction::openSaved;
             else if (i == 3) {
-                refreshSettingsLabels();
-                settingsOpen = true;
-            }
+                action = menuAction::Settings;
+            }else if (i == 4) action = menuAction::exitGame;
             break;
 
         case page::Mode:

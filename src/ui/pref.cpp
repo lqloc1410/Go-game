@@ -1,9 +1,23 @@
 #include "ui/prefs.hpp"
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 
+namespace {
+std::filesystem::path defaultPrefsConfigPath() {
+#ifdef GO_PROJECT_ROOT
+    std::filesystem::path root(GO_PROJECT_ROOT);
+    if (std::filesystem::exists(root)) {
+        return root / "data" / "prefs.cfg";
+    }
+#endif
+    return std::filesystem::path("data") / "prefs.cfg";
+}
+}
+
 void userPrefs::load(const std::string& path) {
-    std::ifstream in(path);
+    const std::filesystem::path target = path.empty() ? defaultPrefsConfigPath() : std::filesystem::path(path);
+    std::ifstream in(target);
     if (!in) return; //default = zen
     auto flag = [&](bool& v) { 
         int x = 1; 
@@ -33,7 +47,11 @@ void userPrefs::load(const std::string& path) {
 }
 
 void userPrefs::save(const std::string& path) const {
-    std::ofstream out(path);
+    const std::filesystem::path target = path.empty() ? defaultPrefsConfigPath() : std::filesystem::path(path);
+    if (target.has_parent_path()) {
+        std::filesystem::create_directories(target.parent_path());
+    }
+    std::ofstream out(target);
     out << "boardLook " << boardLook << "\n"
         << "bgmOn " << audio.bgmOn << "\n"
         << "bgmVolume " << audio.bgmVolume << "\n"
