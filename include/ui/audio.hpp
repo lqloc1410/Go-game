@@ -1,10 +1,10 @@
-// AI-assisted: see AI39
 #pragma once
 #include <SFML/Audio.hpp>
 #include <string>
 #include "ui/audiosettings.hpp"
 
 class Audio {
+    // AI-assisted: see AI45, AI141, AI178
     public:
         void apply(const audioSettings& s);
         void update(float dt);

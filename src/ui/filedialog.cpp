@@ -9,6 +9,7 @@
 
 namespace {
 std::optional<std::string> runDialog(void* owner, bool save, const std::string& initialDir, const std::string& defaultName) {
+    // AI-assisted: see AI174
     try {
         std::error_code ec;
         const std::wstring dir = std::filesystem::absolute(initialDir, ec).wstring();

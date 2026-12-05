@@ -3,6 +3,7 @@
 #include <vector>
 
 namespace savestore {
+    // AI-assisted: see AI174, AI176
     std::string savesDir();
     std::string defaultName(int boardSize);
     std::string uniquePath(int boardSize);

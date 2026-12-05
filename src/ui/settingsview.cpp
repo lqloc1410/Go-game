@@ -62,6 +62,7 @@ settingsView::settingsView(const Fonts& fonts, gameCfg& cfg, userPrefs& prefs)
       sfxSlider_({640.f, yOf(3)}, 230.f, prefs.audio.sfxVolume),
       resetBtn_("Reset all", {575.f - 120.f, 680.f}, {220.f, 44.f}, fonts.body),
       backBtn_("Back", {575.f + 120.f, 680.f}, {220.f, 44.f}, fonts.body) {
+    // AI-assisted: see AI178
     const sf::Font& f = fonts.body;
     const char* tabNames[3] = {"Display", "Sound", "Game"};
     for (int t = 0; t < 3; ++t)
@@ -102,6 +103,7 @@ void settingsView::refresh() {
 }
 
 void settingsView::click(Row r) {
+    // AI-assisted: see AI178
     audioSettings& a = prefs_.audio;
     switch (r) {
         case RTheme:
@@ -126,6 +128,7 @@ void settingsView::click(Row r) {
 }
 
 void settingsView::handleEvent(const sf::Event& e, sf::Vector2f mouse) {
+    // AI-assisted: see AI178
     if (e.type == sf::Event::KeyPressed && e.key.code == sf::Keyboard::Escape) { backReq_ = true; return; }
 
     if (tab_ == Tab::Sound) {
@@ -167,6 +170,7 @@ void settingsView::update(sf::Vector2f mouse) {
 }
 
 void settingsView::draw(sf::RenderWindow& w) {
+    // AI-assisted: see AI178
     const theme& th = themeManager::instance().current();
     const sf::Color muted = mixColor(th.hudPanel, th.textPrimary, 0.6f);
 

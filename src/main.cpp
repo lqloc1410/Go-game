@@ -1,9 +1,9 @@
-#include <SFML/Graphics.hpp> // AI-assisted: see AI30
+#include <SFML/Graphics.hpp>
 #include <SFML/Window/ContextSettings.hpp>
 #include <iomanip>
 #include <sstream>
 #include <thread>
-#include <algorithm> // AI-assisted: seeAI79
+#include <algorithm> // AI-assisted: see AI79
 #include <cmath>
 #include <chrono>
 #include <future>
@@ -35,6 +35,7 @@ static sf::Sprite coverSprite(const sf::Texture& tex, float W, float H) {
     return s;
 }
 static sf::ConvexShape roundedRect(sf::Vector2f size, float radius, int pts = 10) {
+    // AI-assisted: see AI138
     sf::ConvexShape shape(4 * pts);
     const float pi = 3.14159265f;
     const sf::Vector2f centers[4] = {{size.x - radius, radius}, {size.x - radius, size.y - radius},
@@ -55,12 +56,13 @@ static std::string pointsText(double s) {
     return os.str();
 }
 int main() {
+    // AI-assisted: see AI148
     sf::ContextSettings settings;
     settings.antialiasingLevel = 8; // 4 or 8 (driver clamps to max supported)
     sf::RenderWindow window(sf::VideoMode(1150, 800), "Go UI - dev", sf::Style::Default, settings);
     window.setFramerateLimit(60);
     //window.setVerticalSyncEnabled(true);
-    window.setView(makeLetterboxView(window.getSize())); // AI-assisted: see AI36
+    window.setView(makeLetterboxView(window.getSize())); // AI-assisted: see AI23
 
 
     GameSession game(9);
@@ -78,8 +80,7 @@ int main() {
     bool hasSaveFile = !savestore::latestPath().empty();
     savedView saved(fonts);
 
-    // AI-assisted: see AI43, AI44
-
+    // AI-assisted: see AI49
     enum class screen { Menu, Game, GameOver, Settings, Saved, Placeholder}; //Placeholder is temporary for Saved game and Settings
     screen screen = screen::Menu;
     std::string placeholderTitle;
@@ -117,6 +118,7 @@ int main() {
     
     bool over = false;
     bool viewingFinalBoard = false;
+    // AI-assisted: see AI149
     bool isAI = false;
     std::future<int16_t> aiFuture;
     bool aiThinking = false;
@@ -135,6 +137,7 @@ int main() {
     };
 
     auto toAIDiff = [](Difficulty d) {
+        // AI-assisted: see AI156
         switch (d) {
             case Difficulty::Easy:   return AIDifficulty::Easy;
             case Difficulty::Medium: return AIDifficulty::Medium;
@@ -144,11 +147,13 @@ int main() {
     };
 
     auto syncAIFromGame = [&] {
+        // AI-assisted: see AI149
         isAI = game.isAI();
         aiPlayer = (game.aiColor() == Color::Black) ? 1 : 2;
     };
 
     auto performUndo = [&] {
+        // AI-assisted: see AI149
         if (!game.undo()) {
             hud.push("Nothing to undo!");
             return;
@@ -164,6 +169,7 @@ int main() {
     };
 
     auto performRedo = [&] {
+        // AI-assisted: see AI149
         if (!game.redo()) {
             hud.push("Nothing to redo!");
             return;
@@ -174,6 +180,7 @@ int main() {
     };
 
     auto saveGame = [&](bool saveAs, bool quiet) -> bool {
+        // AI-assisted: see AI174, AI176
         if (!gameStarted) { 
             if (!quiet) hud.push("Nothing to save yet."); 
             return false; 
@@ -205,10 +212,12 @@ int main() {
         return true;
     }; 
     auto autosave = [&] {
+        // AI-assisted: see AI174, AI176
         if (gameStarted && !game.isGameOver() && game.get_move_cnt() > 0) saveGame(false, true);
     };   
 
     auto startNewGame = [&] {
+        // AI-assisted: see AI138, AI149, AI163
         waitForAI();
         autosave();
         currentSavePath.clear(); //new game get new file
@@ -226,6 +235,7 @@ int main() {
     };
 
     auto loadGame = [&](const std::string& path) -> bool {
+        // AI-assisted: see AI174
         waitForAI();                                    // the AI thread must not finish on the old position
         if (!game.load(path)) { hud.push("Could not load " + savestore::fileName(path)); return false; }
         board.setBoardSize(game.size());                // new size + clears the capture animations
@@ -244,6 +254,7 @@ int main() {
     };
 
     auto loadFromDialog = [&] {
+        // AI-assisted: see AI174
         waitForAI();
         if (!fileDialogAvailable()) { saved.refresh(); screen = screen::Saved; return; }   // no native dialog: use the list
         if (auto picked = pickOpenFile(reinterpret_cast<void*>(window.getSystemHandle()), savestore::savesDir()))
@@ -265,6 +276,7 @@ int main() {
             hud.push(std::string(s > 0 ? "White" : "Black") + " wins by " + os.str() + " points", 8.f);
         }
         else if (now == EndgameStatus::Resignation){
+            // AI-assisted: see AI73
             auto tmp = game.resignedPlayer();
             if (!tmp) return;
             
@@ -281,6 +293,7 @@ int main() {
     sf::Clock clock;
 
     auto makeHudStates = [&] {
+        // AI-assisted: see AI147, AI149
         const bool playing = (game.phase() == Phase::Playing);
         return hudButtonStates{
             playing && !aiThinking && !isAITurn(),      // canPass
@@ -294,6 +307,7 @@ int main() {
         };
     };
     
+    // AI-assisted: see AI151, AI178
     userPrefs prefs;
     prefs.load(); //default = zen
 
@@ -319,6 +333,7 @@ int main() {
         sf::Event e;
         while (window.pollEvent(e)) {
             if (e.type == sf::Event::Resized) {
+                // AI-assisted: see AI23
                 window.setView(makeLetterboxView({e.size.width, e.size.height}));
             }
 
@@ -330,8 +345,7 @@ int main() {
 
             sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
 
-            // AI-assisted: see AI43, AI44
-
+            // AI-assisted: see AI49, AI52
             if (screen == screen::Menu) {
                 menu.handleEvent(e, mouse);
                 switch (menu.takeAction()) {
@@ -368,6 +382,7 @@ int main() {
                         screen = screen::Settings;
                         break;
                     case menuAction::exitGame:
+                        // AI-assisted: see AI168
                         waitForAI();
                         persistSettings();
                         window.close();
@@ -379,6 +394,7 @@ int main() {
             }
 
             if (screen == screen::Settings) {
+                // AI-assisted: see AI178
                 settingsUi.handleEvent(e, mouse);
                 if (settingsUi.takeChanged()) applySettings();
                 switch (settingsUi.takePreview()) {
@@ -405,6 +421,7 @@ int main() {
             }
 
             if (screen == screen::Saved) {
+            // AI-assisted: see AI174
             switch (saved.handleEvent(e, mouse)) {
                 case savedAction::Load:
                     if (!loadGame(saved.chosenPath())) saved.setNotice("Could not load that file");
@@ -429,6 +446,7 @@ int main() {
                 board.setHover((game.phase() == Phase::Playing && !aiThinking && !isAITurn()) ? board.pixelToGrid(mouse) : std::nullopt);
 
             if (screen == screen::GameOver) {
+                // AI-assisted: see AI138
                 if (e.type == sf::Event::MouseButtonPressed && e.mouseButton.button == sf::Mouse::Left) {
                     if (goNewBtn.contains(mouse)) {
                         viewingFinalBoard = false;
@@ -455,6 +473,7 @@ int main() {
                 bool clickedBoardOrMarking = false;
                 switch (game.phase()) {
                     case Phase::Marking:
+                        // AI-assisted: see AI133, AI134
                         if (doneBtn.contains(mouse)) {
                             game.confirmScore();
                             clickedBoardOrMarking = true;
@@ -514,6 +533,7 @@ int main() {
                             break;
                 }
                 if (!clickedBoardOrMarking) {
+                    // AI-assisted: see AI147
                     hudAction act = hud.handleClick(mouse, 800.f, makeHudStates());
                     switch (act) {
                         case hudAction::Pass:
@@ -535,7 +555,7 @@ int main() {
                             saveGame(false, false);
                             break;
                         case hudAction::SaveAs:
-                            saveGame(true, false); 
+                            saveGame(true, false); // AI-assisted: see AI176
                             break;
                             // mchau pls add this when you have time    
 
@@ -559,7 +579,7 @@ int main() {
                             waitForAI();
                             autosave();
                             board.resetAnimation();
-                            currentSavePath.clear();
+                            currentSavePath.clear(); // AI-assisted: see AI163
                             game.newGame();
                             viewingFinalBoard = false;
                             over = false;
@@ -605,7 +625,7 @@ int main() {
                         waitForAI();
                         autosave();
                         board.resetAnimation();
-                        currentSavePath.clear();
+                        currentSavePath.clear(); // AI-assisted: see AI163
                         game.newGame(); 
                         viewingFinalBoard = false;
                         over = false;
@@ -628,6 +648,7 @@ int main() {
         }
         sf::Vector2f mouseNow = window.mapPixelToCoords(sf::Mouse::getPosition(window));
 
+        // AI-assisted: see AI149
         if (screen == screen::Game && isAITurn() && !aiThinking) {
             board.setHover(std::nullopt);
             AISearchInput input = game.captureAIInput();
@@ -654,6 +675,7 @@ int main() {
             }
         }
 
+        // AI-assisted: see AI133, AI134
         game.syncPhase();
         Phase ph = game.phase();
         if (ph != prevPhase) {
@@ -680,7 +702,7 @@ int main() {
         hud.updateButtons(mouseNow, 800.f, makeHudStates());
         
         bool canResume = (gameStarted && game.phase() != Phase::Finished || hasSaveFile);
-        menu.update(screen == screen::Settings ? sf::Vector2f(-1000.f, -1000.f) : mouseNow, canResume);   // no hover under the settings panel
+        menu.update(screen == screen::Settings ? sf::Vector2f(-1000.f, -1000.f) : mouseNow, canResume); // AI-assisted: see AI73 // no hover under the settings panel
         if (screen == screen::Settings) settingsUi.update(mouseNow);
 
         float dt = clock.restart().asSeconds();
@@ -695,7 +717,7 @@ int main() {
             if (th.menuDimAlpha > 0) { dim.setFillColor(sf::Color(0, 0, 0, th.menuDimAlpha)); window.draw(dim); }
         }
         
-        switch (screen) { // AI-assisted: see AI43, AI44
+        switch (screen) { // AI-assisted: see AI49
             case screen::Menu: 
                 menu.draw(window);
                 break;
@@ -711,6 +733,7 @@ int main() {
                 break;
 
             case screen::Game: {
+                // AI-assisted: see AI133
                 Phase dp = game.phase();
                 std::string headline, subline;
                 if (dp == Phase::Marking) {
@@ -729,6 +752,7 @@ int main() {
                     }
                 }
                 std::optional<GridPos> last;
+                // AI-assisted: see AI115
                 if (auto m = game.lastMove()) last = GridPos{m -> first, m -> second};
                 
                 board.draw(window, stoneAt, game.currentPlayer(), last, isDead);
@@ -742,6 +766,7 @@ int main() {
             }
             
             case screen::GameOver: {
+                // AI-assisted: see AI138, AI151
                 box.setFillColor(withAlpha(th.hudPanel, 245));
                 box.setOutlineColor(th.accent);
                 divider.setFillColor(withAlpha(th.accent, 120));

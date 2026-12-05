@@ -1,5 +1,3 @@
-// AI-assisted: see AI43, AI44
-
 #pragma once
 #include <string>
 #include <vector>
@@ -8,9 +6,10 @@
 #include "ui/fonts.hpp"
 #include "ui/gameCfg.hpp"
 
-enum class menuAction { None, newGame, resume, openSaved, Settings, exitGame };
+enum class menuAction { None, newGame, resume, openSaved, Settings, exitGame }; // AI-assisted: see AI49, AI168
 
 class menuView {
+    // AI-assisted: see AI49, AI52
     public: 
         menuView(const Fonts& fonts, gameCfg& cfg);
 

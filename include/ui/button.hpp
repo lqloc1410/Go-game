@@ -1,9 +1,9 @@
-// AI-assisted: see AI43, AI44
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <string>
 
 class button {
+    // AI-assisted: see AI49
     public:
         button(const std::string& label, sf::Vector2f center, sf::Vector2f size, const sf::Font& font);
         void setLabel(const std::string& s);

@@ -1,9 +1,8 @@
 #include "mode/gameSession.hpp"
 
-// AI-assisted: see AI34
-
 namespace {
     Difficulty toParserDifficulty(AIDifficulty d) {
+        // AI-assisted: see AI149
         switch (d) {
             case AIDifficulty::Easy:   return Difficulty::Easy;
             case AIDifficulty::Medium: return Difficulty::Medium;
@@ -13,6 +12,7 @@ namespace {
     }
 
     AIDifficulty toAIDifficulty(Difficulty d) {
+        // AI-assisted: see AI149
         switch (d) {
             case Difficulty::Easy:   return AIDifficulty::Easy;
             case Difficulty::Medium: return AIDifficulty::Medium;
@@ -23,6 +23,7 @@ namespace {
 }
 
 void GameSession::newGame(int boardSize, float komi, int handicap_cnt) {
+    // AI-assisted: see AI73, AI149
     const bool wasAI = game_.get_is_ai();
     const Color prevAIColor = game_.get_ai_color();
     const AIDifficulty prevDiff = ai_.get_difficulty();
@@ -36,6 +37,7 @@ void GameSession::newGame(int boardSize, float komi, int handicap_cnt) {
 }
 
 void GameSession::setAIConfig(bool isAI, AIDifficulty diff, Color aiColor) {
+    // AI-assisted: see AI149
     game_.set_ai_config(isAI, toParserDifficulty(diff), aiColor);
     ai_.set_difficulty(diff);
 }
@@ -46,6 +48,7 @@ MoveType GameSession::lastMoveType() const {
 }
 
 MoveInfo GameSession::play(int x, int y) {
+    // AI-assisted: see AI21, AI73
     if (game_.is_game_over() != EndgameStatus::NotOver) return {MoveStatus::GameEnded};
     if (x < 0 || y < 0 || x >= size_ || y >= size_)      return {MoveStatus::OutOfBounds};
     if (game_.get_cell(y, x) != State::Empty)          return {MoveStatus::Occupied};
@@ -65,14 +68,17 @@ MoveInfo GameSession::play(int x, int y) {
 }
 
 AISearchInput GameSession::captureAIInput() const {
+    // AI-assisted: see AI149
     return { game_.get_board(), game_.get_turn(), lastMoveType() };
 }
 
 int16_t GameSession::computeAIMove(const Board& boardCopy, Color aiColor, MoveType lastType) {
+    // AI-assisted: see AI149
     return ai_.choose_move(boardCopy, aiColor, lastType);
 }
 
 MoveInfo GameSession::applyAIMove(int16_t move_id) {
+    // AI-assisted: see AI149
     if (game_.is_game_over() != EndgameStatus::NotOver) return {MoveStatus::GameEnded};
 
     Color me = game_.get_turn();
@@ -96,12 +102,14 @@ MoveInfo GameSession::applyAIMove(int16_t move_id) {
 }
 
 MoveInfo GameSession::playAIMove() {
+    // AI-assisted: see AI126, AI149
     if (game_.is_game_over() != EndgameStatus::NotOver) return {MoveStatus::GameEnded};
     AISearchInput in = captureAIInput();
     return applyAIMove(computeAIMove(in.board, in.color, in.lastMoveType));
 }
 
 bool GameSession::pass() {
+    // AI-assisted: see AI21, AI126
     Color me = game_.get_turn();
     if (!game_.pass()) return false;
     ai_.sync_move(game_.get_board(), -1, MoveType::Pass, me);
@@ -109,12 +117,14 @@ bool GameSession::pass() {
 }
 
 bool GameSession::undo() {
+    // AI-assisted: see AI21, AI126
     if (!game_.undo()) return false;
     ai_.reset();
     return true;
 }
 
 bool GameSession::redo() {
+    // AI-assisted: see AI21, AI126
     if (!game_.redo()) return false;
     ai_.reset();
     return true;
@@ -127,6 +137,7 @@ bool GameSession::resign() {
 }
 
 bool GameSession::finishLoad(bool status) {
+    // AI-assisted: see AI73, AI149
     if (!status) return false;
     size_ = game_.get_size();
     komi_ = static_cast<float>(game_.get_komi());
@@ -138,6 +149,7 @@ bool GameSession::finishLoad(bool status) {
 }
 
 bool GameSession::load(const std::string& path) {
+    // AI-assisted: see AI174
     Game candidate = game_;
     if (!candidate.load_from_file(path)) return false;
     game_ = std::move(candidate);
@@ -145,6 +157,7 @@ bool GameSession::load(const std::string& path) {
 }
 
 bool GameSession::load() {
+    // AI-assisted: see AI174
 Game candidate = game_;
     if (!candidate.load_from_file()) return false;
     game_ = std::move(candidate);

@@ -16,13 +16,13 @@ Color invertColor(Color color){
     return color == Color::White ? Color::Black : Color::White;
 }
 
-// AI-assisted: see AI03
 Point::Point(int row, int col){
+    // AI-assisted: see AI03
     r = row; c = col;
 }
 
-// AI-assisted: see AI11
 Point toPoint(int id, int sz){
+    // AI-assisted: see AI11
     Point tmp;
     
     tmp.r = id / sz;
@@ -54,14 +54,14 @@ const Hash& HashLUT::getHash(int id, Color color){
 }
 
 
-// AI-assisted: see AI20
 // DSU for easy group joining & finding liberties
 DSU::Checkpoint DSU::checkpoint() const {
+    // AI-assisted: see AI30
     return {op_history.size(), bitset_history.size()};
 }
 
-// AI-assisted: see AI03
 DSU::DSU(int sz){
+    // AI-assisted: see AI03
     board_size = sz;
     int total_cells = board_size * board_size;
     for (int i = 0; i < total_cells; ++i){
@@ -71,9 +71,9 @@ DSU::DSU(int sz){
     }
 }
 
-// AI-assisted: see AI22
 // Standard DSU stuff
 const int DSU::get(int16_t u) const{
+    // AI-assisted: see AI32, AI95
     // No path compression here to make it easy to roll back to a previous state.
     // Changes time complexity of DSU to O(logn) instead of O(a(n)).
     int limit = board_size * board_size;
@@ -82,14 +82,13 @@ const int DSU::get(int16_t u) const{
     return u;
 }
 
-// AI-assisted: see AI02, AI20
 bool DSU::join(int16_t u, int16_t v){
     int16_t ru = get(u), rv = get(v);
     if (ru == rv) return false;
 
     if (cmp_size[ru] < cmp_size[rv]) std::swap(ru, rv);
     
-    // AI-assisted: see AI20
+    // AI-assisted: see AI30
     op_history.push_back({
         OpType::Join, ru, rv, 0, 0
     });
@@ -115,16 +114,15 @@ bool DSU::join(int16_t u, int16_t v){
 }
 
 // Helper operations for liberties
-// AI-assisted: see AI20, AI23
 const int DSU::count_liberty(int16_t u) const{
     int16_t ru = get(u);
     return liberties[ru].count();
 }
 
 
-// AI-assisted: see AI20, AI23
 void DSU::add_liberty(int16_t u, int16_t lib_cell) {
     int16_t ru = get(u);
+    // AI-assisted: see AI30, AI33
     if (!liberties[ru].test(lib_cell)){
         op_history.push_back({
             OpType::BitFlip,
@@ -137,9 +135,9 @@ void DSU::add_liberty(int16_t u, int16_t lib_cell) {
     }
 }
 
-// AI-assisted: see AI20, AI23
 void DSU::remove_liberty(int16_t u, int16_t lib_cell) {
     int16_t ru = get(u);
+    // AI-assisted: see AI30, AI33
     if (liberties[ru].test(lib_cell)){
         op_history.push_back({
             OpType::BitFlip,
@@ -152,9 +150,9 @@ void DSU::remove_liberty(int16_t u, int16_t lib_cell) {
     }
 }
 
-// AI-assisted: see AI09
 // Function to clear a connected group containing u
 void DSU::clear_group(int u) {
+    // AI-assisted: see AI09
     // Traverses the group containing id u to reset DSU node states
     int curr = u;
     int limit = board_size * board_size;
@@ -169,13 +167,13 @@ void DSU::clear_group(int u) {
         next_stone[curr] = curr;
 
         curr = next;
-        if (++count > limit) break;
+        if (++count > limit) break; // AI-assisted: see AI95
     } while (curr != u);
 }
 
-// AI-assisted: see AI10
 // Function to get a connected group.
 const std::vector<int16_t> DSU::get_group(int u) const {
+    // AI-assisted: see AI10
     std::vector<int16_t> group_members;
     int limit = board_size * board_size;
     group_members.reserve(std::min<int>(cmp_size[get(u)], limit));
@@ -187,17 +185,17 @@ const std::vector<int16_t> DSU::get_group(int u) const {
         int next = next_stone[curr];
         group_members.push_back(static_cast<int16_t>(curr));
         curr = next;
-        if (++count > limit) break;
+        if (++count > limit) break; // AI-assisted: see AI95
     } while (curr != u);
 
     return group_members;
 }
 
-// AI-assisted: see AI10, AI19, AI20
 // CAUTION: Only safe to call on an isolated empty cell, 
 // or when looping over ALL members of an entire captured group.
 // Calling this on a single stone inside an active group will break everything!
 void DSU::reset(int16_t u){
+    // AI-assisted: see AI10, AI29, AI30
     op_history.push_back({
         OpType::Reset,
         u,
@@ -213,8 +211,8 @@ void DSU::reset(int16_t u){
     next_stone[u] = u;
 }
 
-// AI-assisted: see AI20
 void DSU::rollback(Checkpoint cp) {
+    // AI-assisted: see AI30
     while (op_history.size() > cp.op_idx) {
         OpRecord op = op_history.back();
         op_history.pop_back();
@@ -247,6 +245,7 @@ void DSU::rollback(Checkpoint cp) {
 const int16_t DSU::get_single_liberty(int16_t u) const{
     int16_t ru = get(u);
     if (liberties[ru].count() != 1) return -1;
+    // AI-assisted: see AI89
     #if defined (__GNUC__)
         return liberties[ru]._Find_first();
     #else
@@ -268,20 +267,21 @@ UndoState::UndoState(MoveType t, Color c){
     id = -1;
 }
 
-// AI-assisted: see AI26
 RedoState::RedoState(int16_t inp_id, Color inp_color, MoveType inp_type){
+    // AI-assisted: see AI36
     id = inp_id;
     color = inp_color;
     type = inp_type;
 }
 
 int16_t Board::get(Point point) const{
+    // AI-assisted: see AI38
     return to_id(point.r, point.c);
 }
 
-// AI-assisted: see AI08
 template <bool CheckDead>
 int Board::score_cnt_helper(int16_t id) const{
+    // AI-assisted: see AI08, AI126
     if ((board[id] != State::Empty && (!CheckDead || !is_dead[id])) || visited[id]) return 0;
 
     bool touches_white = false;
@@ -317,7 +317,6 @@ int Board::score_cnt_helper(int16_t id) const{
     else return 0;
 }
 
-// AI-assisted: see AI04, AI13, AI16, AI18
 bool Board::is_suicide(int16_t id, Color color, SmallVec4 &empty, SmallVec4 &friendly, SmallVec4 &opponent){       
     empty.clear();
     friendly.clear();
@@ -350,7 +349,7 @@ bool Board::is_suicide(int16_t id, Color color, SmallVec4 &empty, SmallVec4 &fri
         if (board[nid] == my_state){
             if (std::find(friendly.begin(), friendly.end(), root_nid) == friendly.end()){
                 friendly.push_back(root_nid);
-                // AI-assisted: see AI16
+                // AI-assisted: see AI26
                 if (liberty_tracker.count_liberty(root_nid) > 1) valid_friendly_cnt++;
             } 
         }else{
@@ -365,7 +364,6 @@ bool Board::is_suicide(int16_t id, Color color, SmallVec4 &empty, SmallVec4 &fri
     return empty_cnt == 0 && valid_friendly_cnt == 0 && valid_opponent_cnt == 0;
 }
 
-// AI-assisted: see AI18, AI19, AI21
 bool Board::is_suicide(int16_t id, Color color, SmallVec4 &opponent){       
     opponent.clear();
     
@@ -386,17 +384,17 @@ bool Board::is_suicide(int16_t id, Color color, SmallVec4 &opponent){
         int nid = get(nr, nc);
         
 
-        // AI-assisted: see AI19
+        // AI-assisted: see AI29
         if (board[nid] == State::Empty){
             empty_cnt++;
             continue;
         }
         int root_nid = liberty_tracker.get(nid);
         if (board[nid] == my_state){
-            // AI-assisted: see AI16
+            // AI-assisted: see AI26
             if (liberty_tracker.count_liberty(root_nid) > 1) valid_friendly_cnt++;
         }else{
-            // AI-assisted: see AI04
+            // AI-assisted: see AI04, AI31
             if (std::find(opponent.begin(), opponent.end(), root_nid) == opponent.end()){
                 opponent.push_back(root_nid);
                 if (liberty_tracker.count_liberty(root_nid) == 1) valid_opponent_cnt++;
@@ -407,16 +405,17 @@ bool Board::is_suicide(int16_t id, Color color, SmallVec4 &opponent){
     return empty_cnt == 0 && valid_friendly_cnt == 0 && valid_opponent_cnt == 0;
 }
 
-// AI-assisted: see AI03
 Board::Board(int sz, double km, int hc){
+    // AI-assisted: see AI03, AI68
     if (sz < 2 || sz > MAX_BOARD_WIDTH) throw std::invalid_argument("Board size must be between 2 and MAX_BOARD_WIDTH");
     board_size = sz; 
     komi = km;
-    handicap = hc;
+    handicap = hc; // AI-assisted: see AI127
     liberty_tracker = DSU(sz);  
     cell_cnt = board_size*board_size;
     seen_hashes.reserve(3 * cell_cnt);
     seen_hashes.push_back(curr_hash);
+    // AI-assisted: see AI75, AI95
     get_rand = std::uniform_int_distribution(0, sz * sz - 1);
     st.reserve(cell_cnt);
     std::random_device rd;
@@ -429,7 +428,6 @@ Board::Board(int sz, double km, int hc){
     }
 }
 
-// AI-assisted: see AI17
 template <bool FastKo>
 bool Board::is_legal_impl(int16_t curr_id, Color color)  {
     if (curr_id < 0 || curr_id >= cell_cnt || board[curr_id] != State::Empty) {
@@ -438,6 +436,7 @@ bool Board::is_legal_impl(int16_t curr_id, Color color)  {
 
     Color opp_color = invertColor(color);
 
+    // AI-assisted: see AI27, AI84
     SmallVec4 opponent;
 
     if (is_suicide(curr_id, color, opponent)) return false;
@@ -452,6 +451,7 @@ bool Board::is_legal_impl(int16_t curr_id, Color color)  {
         }
     }
 
+    // AI-assisted: see AI128
     if constexpr (FastKo) {
         if (has_seen_hash_fast(tmp_hash)) return false;
     } else {
@@ -469,8 +469,8 @@ bool Board::is_legal_fast(int16_t curr_id, Color color) {
     return is_legal_impl<true>(curr_id, color);
 }
 
-// AI-assisted: see AI17
 std::vector<int16_t> Board::get_legal_moves(Color color) {
+    // AI-assisted: see AI27
     std::vector<int16_t> ans;
     ans.reserve(cell_cnt);
     for (int i = 0; i < cell_cnt; ++i){
@@ -483,6 +483,7 @@ std::vector<int16_t> Board::get_legal_moves(Color color) {
 }
 
 bool Board::is_eye(int16_t id, Color color) {
+    // AI-assisted: see AI71, AI75, AI94, AI118
     if (id < 0 || id >= cell_cnt || board[id] != State::Empty) return false;
     int r = id / board_size, c = id % board_size;
 
@@ -533,6 +534,7 @@ bool Board::is_eye(int16_t id, Color color) {
 }
 
 void Board::getReasonablePts(Color color, std::vector<int16_t> &out) {
+    // AI-assisted: see AI82, AI90, AI106
     out.clear();
     int total_stones = black_cnt + white_cnt;
     bool has_stones = total_stones > 0;
@@ -583,7 +585,6 @@ void Board::getReasonablePts(Color color, std::vector<int16_t> &out) {
     }
 }
 
-// AI-assisted: see AI02, AI03, AI04, AI05, AI08, AI19
 template <bool FastKo>
 MoveState Board::place_impl(int16_t curr_id, Color color) {
     if (curr_id < 0 || curr_id >= cell_cnt) {
@@ -597,6 +598,7 @@ MoveState Board::place_impl(int16_t curr_id, Color color) {
     State my_state = ColortoState(color);
     Color opp_color = invertColor(color);
 
+    // AI-assisted: see AI84
     SmallVec4 friendly, opponent, empty;
 
     if (is_suicide(curr_id, color, empty, friendly, opponent)) return {MoveStatus::Suicide};
@@ -615,14 +617,16 @@ MoveState Board::place_impl(int16_t curr_id, Color color) {
         }
     }
 
+    // AI-assisted: see AI128
     if constexpr (FastKo) {
         if (has_seen_hash_fast(tmp_hash)) return MoveState{MoveStatus::Ko};
     } else {
         if (has_seen_hash(tmp_hash)) return MoveState{MoveStatus::Ko};
     }
 
-    if (dead_cnt > 0) clear_dead();
+    if (dead_cnt > 0) clear_dead(); // AI-assisted: see AI126
 
+    // AI-assisted: see AI05, AI30
     MoveState res;
     res.undo_state.emplace();
     res.undo_state -> type = MoveType::Place;
@@ -631,7 +635,7 @@ MoveState Board::place_impl(int16_t curr_id, Color color) {
     res.undo_state -> prev_hash = curr_hash;                // Save PREVIOUS hash
     res.undo_state -> dsu_cp = liberty_tracker.checkpoint();    // Save PREVIOUS DSU
 
-    // AI-assisted: see AI19
+    // AI-assisted: see AI29
     liberty_tracker.reset(curr_id);
     board[curr_id] = my_state;
     remove_empty(curr_id);
@@ -651,7 +655,7 @@ MoveState Board::place_impl(int16_t curr_id, Color color) {
         liberty_tracker.remove_liberty(opp_root, curr_id);
     }
 
-    // AI-assisted: see AI03
+    // AI-assisted: see AI03, AI95
     for (int16_t dead_id : captured) {
         liberty_tracker.reset(dead_id);
         board[dead_id] = State::Empty;
@@ -697,10 +701,9 @@ MoveState Board::place_fast(Point point, Color color){
     return place_fast(get(point), color);
 }
 
-// AI-assisted: see AI05, AI08, AI20, AI23
 void Board::undo(const UndoState &state){
     if (state.type != MoveType::Place) return;
-    if (dead_cnt > 0) clear_dead();
+    if (dead_cnt > 0) clear_dead(); // AI-assisted: see AI126
     board[state.id] = State::Empty;
     add_empty(state.id);
     State opp_state = ColortoState(invertColor(state.color));
@@ -708,7 +711,7 @@ void Board::undo(const UndoState &state){
         board[i] = opp_state;
         remove_empty(i);
     }
-    // AI-assisted: see AI20
+    // AI-assisted: see AI30
     liberty_tracker.rollback(state.dsu_cp);
     seen_hashes.pop_back();
     curr_hash = state.prev_hash;
@@ -725,8 +728,8 @@ void Board::undo(const UndoState &state){
 
 double Board::get_komi() const {return komi;}
 
-// AI-assisted: see AI12
 void Board::display(std::ostream& os) const {
+    // AI-assisted: see AI12
     os << "\n    ";
     for (int c = 0; c < board_size; ++c) {
         if (c < 10) os << " " << c << " ";
@@ -756,11 +759,11 @@ void Board::display(std::ostream& os) const {
     os << "\n";
 }
 
-// AI-assisted: see AI08
 double Board::calculate_score() const{
     visited.fill(false);
 
     if (dead_cnt == 0) {
+        // AI-assisted: see AI08, AI127
         int score = white_cnt - black_cnt + handicap;
         for (int i = 0; i < cell_cnt; ++i){
             if (board[i] == State::Empty && !visited[i]){
@@ -770,6 +773,7 @@ double Board::calculate_score() const{
         return static_cast<double>(score) + komi;
     }
 
+    // AI-assisted: see AI126, AI127
     int score = handicap;
     for (int i = 0; i < cell_cnt; ++i){
         if (!is_dead[i] && board[i] != State::Empty){
@@ -789,6 +793,7 @@ struct Region {
 };
 
 std::bitset<CELL_CNT> Board::get_alive_mask(Color color) const{
+    // AI-assisted: see AI126
     std::array<bool, CELL_CNT> visited{};
     std::array<bool, CELL_CNT> in_C{};
     std::queue<int16_t> q;
@@ -922,8 +927,8 @@ HistoryTracker::HistoryTracker(int handicap, Color start_turn) {
     current_turn = start_turn;
 }
 
-// AI-assisted: see AI26
 EndgameStatus HistoryTracker::is_game_over() const {
+    // AI-assisted: see AI36
     int sz = undo_stack.size();
     if (sz == 0) return EndgameStatus::NotOver;
     if (undo_stack.back().type == MoveType::Resign) return EndgameStatus::Resignation;
@@ -934,14 +939,15 @@ EndgameStatus HistoryTracker::is_game_over() const {
 }
 
 Color HistoryTracker::get_turn() const {
+    // AI-assisted: see AI50, AI64
     int total_handicap = static_cast<int>(AddedBlack.size() + undo_stack.size());
     if (total_handicap < handicap_cnt) return Color::Black;
     if (undo_stack.empty() || total_handicap == handicap_cnt) return current_turn;
     return invertColor(undo_stack.back().color);
 }
 
-// AI-assisted: see AI05
 MoveStatus HistoryTracker::play_move(Board &board, int16_t id, Color color){
+    // AI-assisted: see AI05
     if (is_game_over() != EndgameStatus::NotOver) return MoveStatus::GameEnded;
 
     MoveState res = board.place(id, color);
@@ -955,6 +961,7 @@ MoveStatus HistoryTracker::play_move(Board &board, int16_t id, Color color){
 }
 
 MoveStatus HistoryTracker::place_setup(Board &board, int16_t id, Color color){
+    // AI-assisted: see AI64
     if (is_game_over() != EndgameStatus::NotOver) return MoveStatus::GameEnded;
     if (has_started()) return MoveStatus::InvalidCommand;
     MoveState res = board.place(id, color);
@@ -967,11 +974,11 @@ MoveStatus HistoryTracker::place_setup(Board &board, int16_t id, Color color){
     return MoveStatus::Success;
 }
 
-// AI-assisted: see AI05, AI23
 bool HistoryTracker::undo_move(Board &board){
     if (undo_stack.empty()) return false;
-    if (board.has_dead_stones()) board.clear_dead();
+    if (board.has_dead_stones()) board.clear_dead(); // AI-assisted: see AI126
 
+    // AI-assisted: see AI05, AI33
     const UndoState& tmp = undo_stack.back();
     if (tmp.type == MoveType::Place){
         board.undo(undo_stack.back());
@@ -982,10 +989,10 @@ bool HistoryTracker::undo_move(Board &board){
     return true;
 }
 
-// AI-assisted: see AI05
 bool HistoryTracker::redo_move(Board &board){
+    // AI-assisted: see AI05
     if (redo_stack.empty()) return false;
-    if (board.has_dead_stones()) board.clear_dead();
+    if (board.has_dead_stones()) board.clear_dead(); // AI-assisted: see AI126
     
     RedoState tmp = redo_stack.back();
 
@@ -1001,8 +1008,8 @@ bool HistoryTracker::redo_move(Board &board){
     return true;
 }
 
-// AI-assisted: see AI26
 bool HistoryTracker::pass(Color color){
+    // AI-assisted: see AI36
     if (is_game_over() != EndgameStatus::NotOver) return false;
     undo_stack.push_back(UndoState(MoveType::Pass, color));
     redo_stack.clear();
@@ -1010,6 +1017,7 @@ bool HistoryTracker::pass(Color color){
 }
 
 bool HistoryTracker::resign(Color color){
+    // AI-assisted: see AI36
     if (is_game_over() != EndgameStatus::NotOver) return false;
     undo_stack.push_back(UndoState(MoveType::Resign, color));
     redo_stack.clear();

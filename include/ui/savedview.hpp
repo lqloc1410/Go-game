@@ -9,6 +9,7 @@
 enum class savedAction { None, Load, Browse, Back };
 
 class savedView {
+    // AI-assisted: see AI174
 public:
     explicit savedView(const Fonts& fonts);
 

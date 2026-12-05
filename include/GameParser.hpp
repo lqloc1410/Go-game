@@ -63,8 +63,8 @@ struct Token{
     }
 };
 
-// AI generated
 struct ReplayResult {
+    // AI-assisted: see AI55
     bool ok = true;
     int move_idx = -1;
     MoveStatus status = MoveStatus::Success;
@@ -78,7 +78,6 @@ struct ReplayResult {
 };
 
 
-// AI-generated.
 std::optional<std::string> read_file_to_string(const std::string& filepath);
 
 std::optional<std::vector<Token>> tokenizer(const std::string &sgf);
@@ -87,10 +86,8 @@ std::optional<int> to_int(std::string s);
 
 std::optional<double> to_double(std::string s);
 
-// AI-generated
 std::string point_to_sgf(Point p);
 
-// AI-generated
 std::string escape_sgf_text(const std::string& in);
 
 class GameLog{
@@ -138,6 +135,7 @@ public:
 
     bool load_board_data(Board &board, HistoryTracker &history);
 
+    // AI-assisted: see AI62
     // Getters for SGF export
     int get_file_format() const { return FileFormat; }
     int get_game_mode() const { return GameMode; }
@@ -160,6 +158,7 @@ public:
     size_t get_move_count() const { return moves_list.size(); }
     bool has_moves() const { return !moves_list.empty(); }
     
+    // AI-assisted: see AI140
     bool get_is_ai() const { return isAI; }
     Difficulty get_difficulty() const { return difficulty; }
     std::string get_difficulty_str() const { return difficulty_to_string(difficulty); }
@@ -170,7 +169,6 @@ public:
         AIColor = color;
     }
 
-    // AI-generated
     friend std::ostream& operator<<(std::ostream& os, const GameLog &log);
 };
 

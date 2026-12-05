@@ -14,6 +14,7 @@ enum class themeID {
 constexpr int kThemeCount = 3;
 
 struct theme {
+    // AI-assisted: see AI141
     themeID id;
     std::string name;
     std::string displayName;
@@ -39,6 +40,7 @@ sf::Color withAlpha(sf::Color c, int alpha);
 
 
 class themeManager {
+    // AI-assisted: see AI141
 public:
     static themeManager& instance();
     const theme& current() const {
@@ -66,7 +68,7 @@ public:
 
     void loadChoice(const std::string& path = "");
     void saveChoice(const std::string& path = "") const;
-    const sf::Texture* boardTexture(themeID id);
+    const sf::Texture* boardTexture(themeID id); // AI-assisted: see AI178
     
 private:
     themeManager();
@@ -82,6 +84,7 @@ private:
     unsigned version_ = 1;
 
     static std::filesystem::path defaultThemeConfigPath() {
+        // AI-assisted: see AI148
     #ifdef GO_PROJECT_ROOT
         std::filesystem::path root(GO_PROJECT_ROOT);
         if (std::filesystem::exists(root)) {

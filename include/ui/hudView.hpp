@@ -7,9 +7,10 @@
 #include "ui/button.hpp"
 #include "ui/fonts.hpp"
 
-enum class hudAction { None, Pass, Resign, Undo, Redo, Save, SaveAs, Reset, Menu };
+enum class hudAction { None, Pass, Resign, Undo, Redo, Save, SaveAs, Reset, Menu }; // AI-assisted: see AI147, AI176
 
 struct hudButtonStates {
+    // AI-assisted: see AI147, AI176
     bool canPass   = false;
     bool canResign = false;
     bool canUndo   = false;
@@ -24,7 +25,7 @@ class hudView {
 public:
     static constexpr std::size_t kButtonCount = 8;
 
-    explicit hudView(const Fonts& fonts); // AI-assisted: see AI35
+    explicit hudView(const Fonts& fonts);
     void push(const std::string& utf8, float seconds = 5.f);
     void update(float dt);
 

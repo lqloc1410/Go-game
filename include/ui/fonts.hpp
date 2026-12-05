@@ -4,6 +4,7 @@
 #include <string>
 
 struct Fonts {
+    // AI-assisted: see AI22
     sf::Font game_title;
     sf::Font  title_bold;
     sf::Font title_regular;

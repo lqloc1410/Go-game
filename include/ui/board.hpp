@@ -8,8 +8,8 @@
 
 struct GridPos { int x, y; };
 
-// AI-assisted: see AI29, AI33
 class BoardView {
+    // AI-assisted: see AI20, AI114
 public:
     BoardView(int boardSize = 9, float pixelSize = 800.f, sf::Vector2f origin = {0.f, 0.f});
 
@@ -31,12 +31,14 @@ public:
               const std::function<bool(int, int)>& isDead = nullptr,
               const std::function<int(int, int)>& territoryAt = nullptr) const;
     void setStoneStyle(stoneStyle s) {
+        // AI-assisted: see AI173
         if (s != style_) {
             style_ = s;
             stonesDirty_ = true;
         }
     }
     void setBoardLook(themeID id) {
+        // AI-assisted: see AI178
         if (id != look_) {
             look_ = id;
             staticDirty_ = true;
@@ -48,7 +50,7 @@ private:
     void rebuildStatic() const;
     void drawStone(sf::RenderTarget& t, sf::Vector2f p, int who, float alpha01, float scale = 1.f) const;
 
-    mutable sf::RenderTexture staticTex_;
+    mutable sf::RenderTexture staticTex_; // AI-assisted: see AI113
     mutable bool staticDirty_ = true;
     static constexpr unsigned kSuperSample = 2;
     mutable unsigned themeVersion_ = 0;
@@ -64,12 +66,12 @@ private:
         float age;
     };
     mutable std::vector<int> prev_;
-    mutable std::vector<fading> fading_;
+    mutable std::vector<fading> fading_; // AI-assisted: see AI141
     mutable sf::Clock animClock_;
     mutable bool animPrimed_ = false;
 
     void rebuildStones() const;
-    mutable sf::RenderTexture stoneTex_[2];
+    mutable sf::RenderTexture stoneTex_[2]; // AI-assisted: see AI173
     mutable bool stonesDirty_ = true;
     mutable unsigned stoneVersion_ = 0;
     mutable unsigned stonePx_ = 0;

@@ -1,9 +1,8 @@
 #include "ui/button.hpp"
 #include "ui/theme.hpp"
 
-// AI-assisted: see AI43, AI44
-
 button::button(const std::string& label, sf::Vector2f center, sf::Vector2f size, const sf::Font& font) {
+    // AI-assisted: see AI49
     box.setSize(size);
     box.setOrigin(size.x / 2.f, size.y / 2.f);
     box.setPosition(center);
@@ -14,6 +13,7 @@ button::button(const std::string& label, sf::Vector2f center, sf::Vector2f size,
 }
 
 void button::setLabel(const std::string& s) {
+    // AI-assisted: see AI48, AI49
     text.setString(s);
     const sf::FloatRect bounds = text.getLocalBounds();
     text.setOrigin(bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f);
@@ -21,6 +21,7 @@ void button::setLabel(const std::string& s) {
 }
 
 void button::draw(sf::RenderWindow& w) {
+    // AI-assisted: see AI141
     const theme& th = themeManager::instance().current();
     if (!enabled) {
         box.setFillColor(mixColor(th.hudPanel, th.windowBg, 0.5f));

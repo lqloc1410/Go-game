@@ -1,8 +1,7 @@
 #pragma once
 #include "ui/stonestyle.hpp"
-// AI-assisted: see AI43, AI44
 
-#include "GameParser.hpp"
+#include "GameParser.hpp" // AI-assisted: see AI156
 
 enum class gameMode { PvP, PvAI };
 //enum class Difficulty { Easy, Medium, Hard };
@@ -20,6 +19,7 @@ inline float defaultKomi(ruleSet r) {
 }
 
 struct gameCfg {
+    // AI-assisted: see AI49, AI173
     gameMode mode = gameMode::PvP;
     Difficulty difficulty = Difficulty::Easy;
     int boardSize = 9;

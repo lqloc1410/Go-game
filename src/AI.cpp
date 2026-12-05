@@ -13,6 +13,7 @@ MCTSNode* MCTSNode::select_best_child(double c_puct) const{
     MCTSNode* best_child = nullptr;
     double best_score = kInitialBestScore;
 
+    // AI-assisted: see AI92, AI96
     // First Play Urgency (FPU): unvisited children start slightly below parent's expected winrate
     double parent_q = (this->visits > 0) 
         ? std::max(0.0, (1.0 - (this->wins / this->visits)) - kFpuReduction) 
@@ -34,6 +35,7 @@ MCTSNode* MCTSNode::select_best_child(double c_puct) const{
 }
 
 static bool is_bad_self_atari(const Board& board, int16_t cid, const UndoState& u) {
+    // AI-assisted: see AI107, AI118, AI130, AI132
     int16_t only_lib = board.get_only_lib(cid);
     if (only_lib == -1) return false; // Group has >=2 liberties -> safe
     int gsz = board.get_group_size(cid);
@@ -60,6 +62,7 @@ static bool is_bad_self_atari(const Board& board, int16_t cid, const UndoState& 
 }
 
 static int16_t play_rand_move(Board& board, std::vector<UndoState>& undo_stack, Color color) {
+    // AI-assisted: see AI107, AI108, AI128, AI132
     const int n = board.get_empty_cnt();
     if (n == 0) return -1;
 
@@ -99,12 +102,14 @@ static int16_t play_rand_move(Board& board, std::vector<UndoState>& undo_stack, 
 }
 
 void simulate_rollouts(Board &board, std::vector<UndoState>& undo_stack, Color curr_turn, int16_t prev_move){
+    // AI-assisted: see AI132
     int consec_pass = 0;
     int max_steps = kRolloutMaxStepsFactor * board.get_size() * board.get_size();
     int steps = 0;
     while (consec_pass < 2 && steps < max_steps){
         bool is_special_case = false;
         if (prev_move != -1){
+            // AI-assisted: see AI89, AI93, AI107, AI128
             // Rollout heuristic 1: if the last move left itself in 1-liberty atari, capture it
             int16_t pos_lib = board.get_only_lib(prev_move);
             if (pos_lib != -1){
@@ -120,6 +125,7 @@ void simulate_rollouts(Board &board, std::vector<UndoState>& undo_stack, Color c
                     }
                 }
             }
+            // AI-assisted: see AI89, AI118
             // Rollout heuristic 2: check orthogonal neighbors of `prev_move` for friendly or
             // opponent groups in atari; save our largest group (or counter-capture) vs capture theirs.
             if (!is_special_case){
@@ -204,6 +210,7 @@ void simulate_rollouts(Board &board, std::vector<UndoState>& undo_stack, Color c
             }
         }
 
+        // AI-assisted: see AI104
         // Rollout heuristic 3: 75% chance to pick a 3x3 pattern-weighted neighbor of `prev_move`
         if (!is_special_case && prev_move != -1 && board.rand_below(kLocalPatternRolloutDenom) != 0) {
             int r = prev_move / board.get_size(), c = prev_move % board.get_size();
@@ -260,6 +267,7 @@ void simulate_rollouts(Board &board, std::vector<UndoState>& undo_stack, Color c
             }
         }
 
+        // AI-assisted: see AI107
         // Rollout fallback: uniform random legal non-eye, non-self-atari move
         if (!is_special_case){
             int16_t id = play_rand_move(board, undo_stack, curr_turn);
@@ -276,6 +284,7 @@ void simulate_rollouts(Board &board, std::vector<UndoState>& undo_stack, Color c
 }
 
 std::vector<int16_t> get_dead_group_roots(const Board &src_board, Color curr_turn, int rollout_cnt){
+    // AI-assisted: see AI132
     if (rollout_cnt <= 0) return {};
 
     Board board = src_board;
@@ -385,9 +394,11 @@ std::vector<int16_t> get_dead_group_roots(const Board &src_board, Color curr_tur
 //   (3) capped tactical bonuses (capture, save atari, defend 2-lib, urgent/contested connect, atari, 3-lib attack pressure),
 //   (4) opening/early-midgame line geometry when no local tactics exist.
 double MCTSInstance::score_candidate_move(int16_t id, Color player) {
+    // AI-assisted: see AI97
     // Never prioritize filling our own true eye
     if (board.is_eye(id, player)) return kOwnEyeScore;
     int r = id / board.get_size(), c = id % board.get_size();
+    // AI-assisted: see AI98, AI102
     auto [h3, h5] = serialize_patterns(board, r, c, player);
 
     // Base score from 3x3 and 5x5 pro/master pattern frequencies (only if stones exist nearby)
@@ -441,6 +452,7 @@ double MCTSInstance::score_candidate_move(int16_t id, Color player) {
         }
     }
 
+    // AI-assisted: see AI118
     // Counter-capture check: if capturing an opponent group (`cap_roots`) also rescues
     // nearby friendly 1-liberty groups not directly adjacent to `id`, count them in `save_sz`.
     if (cap_roots.sz > 0) {
@@ -477,6 +489,7 @@ double MCTSInstance::score_candidate_move(int16_t id, Color player) {
         }
     }
 
+    // AI-assisted: see AI105
     // Compute exact post-move liberties (`new_libs`) and merged group size (`new_gsz`)
     int new_libs = 0;
     int new_gsz = 0;
@@ -522,6 +535,7 @@ double MCTSInstance::score_candidate_move(int16_t id, Color player) {
     }
 
     if (have_result) {
+        // AI-assisted: see AI118, AI130
         bool apply_bonuses = false;
         if (new_libs == 1 && cap_sz < new_gsz) {
             // Case A: Self-atari or losing snapback (1 liberty left and fewer stones captured than risked)
@@ -593,6 +607,7 @@ double MCTSInstance::score_candidate_move(int16_t id, Color player) {
         }
     }
 
+    // AI-assisted: see AI106, AI118
     // Opening & early-midgame positional geometry (only when move has no local tactical urgency)
     int sz = board.get_size();
     int total_stones = board.get_white_cnt() + board.get_black_cnt();
@@ -639,6 +654,7 @@ double MCTSInstance::score_candidate_move(int16_t id, Color player) {
 }
 
 static void remove_child(MCTSNode* parent, const MCTSNode* target) {
+    // AI-assisted: see AI101
     if (!parent || !target) return;
     auto& children = parent->children;
     for (size_t i = 0; i < children.size(); ++i) {
@@ -655,6 +671,7 @@ static void remove_child(MCTSNode* parent, const MCTSNode* target) {
 // Variable progressive widening starting width: wider at root (and larger boards) so
 // top global moves are sampled, narrower deep in the tree to read tactical variations deeper.
 static int compute_pw_start_cnt(int board_size, int depth) {
+    // AI-assisted: see AI130
     int root_cnt = (board_size <= kSmallBoardSize) ? kPwRootStartSmall
                  : (board_size <= kMediumBoardSize ? kPwRootStartMedium : kPwRootStartLarge);
     if (depth <= 0) return root_cnt;
@@ -668,6 +685,7 @@ MCTSNode* MCTSInstance::selectChild(){
 
     int select_depth = 0;
     while (!curr->is_terminal() && curr->moves_generated && select_depth < kMaxSelectDepth){
+        // AI-assisted: see AI109, AI130
         // Progressive widening: unlock more unexpanded moves as `curr->visits` grows
         if (!curr->unexpanded.empty()){
             const int base_org = (curr == root.get())
@@ -697,6 +715,7 @@ MCTSNode* MCTSInstance::selectChild(){
         if (!next_child) break;
         if (next_child->type == MoveType::Place){
             MoveState tmp = board.place(next_child->id, next_child->prev_player);
+            // AI-assisted: see AI101, AI109
             if (tmp.status != MoveStatus::Success) {
                 curr->max_child_cnt = std::max(0, curr->max_child_cnt - 1);
                 remove_child(curr, next_child);
@@ -716,6 +735,7 @@ MCTSNode* MCTSInstance::selectChild(){
 
     Color next_player = invertColor(curr->prev_player);
     if (!curr->moves_generated){
+        // AI-assisted: see AI92, AI109, AI118, AI130
         board.getReasonablePts(next_player, raw_candidates);
         curr->unexpanded.reserve(raw_candidates.size());
 
@@ -778,15 +798,18 @@ double MCTSInstance::rollout(MCTSNode *node){
         return (node -> prev_player == Color::Black) ? kResignScore : -kResignScore;
     }
 
+    // AI-assisted: see AI105, AI127
     if (node -> is_double_pass()) {
         return board.calculate_score();
     }
 
+    // AI-assisted: see AI132
     simulate_rollouts(board, undo_stack, invertColor(node->prev_player), node->id);
     return board.calculate_score();
 }
 
 void MCTSInstance::backprop(MCTSNode *node, double score, double white_score_offset){
+    // AI-assisted: see AI94, AI129
     const double scale = kScoreMarginScaleFactor * std::sqrt(static_cast<double>(board.get_cell_cnt()));
     const double adj_score = score - white_score_offset;
     while (node != nullptr){
@@ -823,8 +846,10 @@ MCTSInstance::MCTSInstance(const Board &src_board, Color color, MoveType PrevMov
 }
 
 int16_t MCTSInstance::get_best_move(int time_limit_ms){
+    // AI-assisted: see AI81
     auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(time_limit_ms);
 
+    // AI-assisted: see AI129
     // Fixed dynamic score center for this search so large leads still penalize point leaks
     double white_score_offset = 0.0;
     if (root && root->visits >= kMinDynamicMarginRootVisits) {
@@ -861,8 +886,8 @@ int16_t MCTSInstance::get_best_move(int time_limit_ms){
     return best_child ? best_child->id : -1;
 }
 
-// AI-assisted: see AI78
 void MCTSInstance::advance_tree(int16_t move_id, MoveType type, Color color){
+    // AI-assisted: see AI97
     if (type == MoveType::Place){board.place(move_id, color);}
 
     std::unique_ptr<MCTSNode> new_root = nullptr;
@@ -885,6 +910,7 @@ void MCTSInstance::advance_tree(int16_t move_id, MoveType type, Color color){
 }
 
 MCTSThreads::MCTSThreads(const Board &board, Color color, MoveType type, unsigned int requested_cnt){
+    // AI-assisted: see AI83, AI87, AI93, AI95
     unsigned int hw = std::max(1u, std::thread::hardware_concurrency());
     unsigned int default_cnt = hw > 1 ? (hw/2) : 1;
     thread_cnt = requested_cnt ? std::min(requested_cnt, hw) : default_cnt;    
@@ -898,15 +924,15 @@ MCTSThreads::MCTSThreads(const Board &board, Color color, MoveType type, unsigne
     threads.reserve(thread_cnt);
 }
 
-// AI-assisted: see AI78
 void MCTSThreads::advance_tree(int16_t move_id, MoveType type, Color color){
+    // AI-assisted: see AI97
     for (unsigned int i = 0; i < thread_cnt; ++i){
         instances[i].advance_tree(move_id, type, color);
     }
 }
 
-// AI-assisted: see AI78
 int16_t MCTSThreads::get_best_move(int time_limit_ms){
+    // AI-assisted: see AI97
     int start_rollouts = 0;
     for (const MCTSInstance &instance : instances) {
         if (instance.get_root()) {
@@ -914,6 +940,7 @@ int16_t MCTSThreads::get_best_move(int time_limit_ms){
         }
     }
 
+    // AI-assisted: see AI83, AI90
     threads.clear();
     for (unsigned int i = 0; i < thread_cnt; ++i){
         threads.emplace_back(&MCTSInstance::get_best_move, &instances[i], time_limit_ms);
@@ -959,6 +986,7 @@ int16_t MCTSThreads::get_best_move(int time_limit_ms){
     double best_stone_wr = (best_stone_id != -1 && max_vis > 0) ? (total_wins[best_stone_id] / max_vis) : 0.0;
     double best_stone_score = (best_stone_id != -1 && max_vis > 0) ? (total_scores[best_stone_id] / max_vis) : 0.0;
 
+    // AI-assisted: see AI129
     // When comfortably winning, break near-ties in favor of a well-visited move that keeps more points
     if (best_stone_id != -1 && max_vis > 0 && best_stone_wr >= kSafeTieWinrateThreshold) {
         int16_t chosen_id = best_stone_id;
@@ -982,6 +1010,7 @@ int16_t MCTSThreads::get_best_move(int time_limit_ms){
         best_stone_score = chosen_score;
     }
 
+    // AI-assisted: see AI94, AI118, AI125, AI129
     bool opp_passed = (instances[0].get_root() && instances[0].get_root()->type == MoveType::Pass);
     if (opp_passed) {
         if (best_stone_id == -1 || max_vis == 0) return -1;
@@ -1028,6 +1057,7 @@ void AIEngine::reset() {
 }
 
 bool AIEngine::is_tree_in_sync(const Board& board, Color ai_color, MoveType last_move_type) const {
+    // AI-assisted: see AI126
     if (!mcts) return false;
     const Board* tree_board = mcts->get_board();
     const MCTSNode* root = mcts->get_root();
@@ -1038,6 +1068,7 @@ bool AIEngine::is_tree_in_sync(const Board& board, Color ai_color, MoveType last
 }
 
 int16_t AIEngine::choose_easy_move(const Board& board, Color ai_color, MoveType last_move_type) const {
+    // AI-assisted: see AI126
     const int total_stones = board.get_black_cnt() + board.get_white_cnt();
     if (last_move_type == MoveType::Pass && total_stones * 2 >= board.get_cell_cnt()) {
         return -1;
@@ -1064,6 +1095,7 @@ int16_t AIEngine::choose_easy_move(const Board& board, Color ai_color, MoveType 
 }
 
 void AIEngine::sync_move(const Board& board, int16_t move_id, MoveType type, Color mover_color) {
+    // AI-assisted: see AI126
     if (difficulty_ == AIDifficulty::Easy || type == MoveType::Resign) {
         reset();
         return;
@@ -1077,6 +1109,7 @@ void AIEngine::sync_move(const Board& board, int16_t move_id, MoveType type, Col
 }
 
 int16_t AIEngine::choose_move(const Board& board, Color ai_color, MoveType last_move_type) {
+    // AI-assisted: see AI126
     if (difficulty_ == AIDifficulty::Easy) {
         return choose_easy_move(board, ai_color, last_move_type);
     }

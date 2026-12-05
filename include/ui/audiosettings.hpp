@@ -1,6 +1,7 @@
 #pragma once
 
 struct audioSettings {
+    // AI-assisted: see AI178
     bool  bgmOn = true;
     float bgmVolume = 40.f;
     float sfxVolume = 70.f;

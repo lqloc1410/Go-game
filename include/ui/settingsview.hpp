@@ -9,6 +9,7 @@
 #include "ui/slider.hpp"
 
 class settingsView {
+    // AI-assisted: see AI178
 public:
     enum class preview { None, Place, Capture, Error, Score };
 

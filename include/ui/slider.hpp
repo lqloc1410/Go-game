@@ -4,6 +4,7 @@
 #include "ui/theme.hpp"
 
 class slider {
+    // AI-assisted: see AI178
 public:
     slider(sf::Vector2f center, float width, float value)
         : center_(center), width_(width), value_(std::clamp(value, 0.f, 100.f)) {}

@@ -32,7 +32,7 @@ enum class State : int8_t{
     Black = 1,
     White = 2,
     Empty = 0,
-    OutOfBounds = 3
+    OutOfBounds = 3 // AI-assisted: see AI91
 };
 
 enum class Color : int8_t{
@@ -44,17 +44,15 @@ std::optional<Color> StatetoColor(State state);
 State ColortoState(Color color);
 Color invertColor(Color color);
 
-// AI-assisted: see AI03
 // idk why tf this is here but keep it for later
 struct Point{
     int r = 0, c = 0;
     Point() = default;
 
-    Point(int row, int col);
+    Point(int row, int col); // AI-assisted: see AI03
 };
 
 
-// AI-assisted: see AI11
 Point toPoint(int id, int sz);
 
 // Defines classes for Zorbist hashing for Superko (currently positional)
@@ -136,7 +134,7 @@ private:
     std::array<int16_t, CELL_CNT> next_stone{};
     
 
-    // AI-assisted: see AI20
+    // AI-assisted: see AI30
     // Storage for easy rollbacks
     enum class OpType : uint8_t{Reset, Join, BitFlip};
 
@@ -153,8 +151,7 @@ private:
 
     
 public:
-    // AI-assisted: see AI20
-    struct Checkpoint { size_t op_idx; size_t bitset_idx; };
+    struct Checkpoint { size_t op_idx; size_t bitset_idx; }; // AI-assisted: see AI30
     Checkpoint checkpoint() const;
     DSU() = default;
     DSU(int sz);
@@ -168,35 +165,32 @@ public:
     void add_liberty(int16_t u, int16_t lib_cell);
     void remove_liberty(int16_t u, int16_t lib_cell);
 
-    // AI-assisted: see AI09
     // Function to clear a connected group containing u
     void clear_group(int u);
 
-    // AI-assisted: see AI10
     // Function to get a connected group.
     const std::vector<int16_t> get_group(int u) const;
 
-    // AI-assisted: see AI10, AI19, AI20
     // CAUTION: Only safe to call on an isolated empty cell, 
     // or when looping over ALL members of an entire captured group.
     // Calling this on a single stone inside an active group will break everything!
     void reset(int16_t u);
-    // AI-assisted: see AI20
     void rollback(Checkpoint cp);
 
     const int16_t get_single_liberty(int16_t u) const;
 
-    const int get_group_size(int16_t u) const {return cmp_size[get(u)];}
+    const int get_group_size(int16_t u) const {return cmp_size[get(u)];} // AI-assisted: see AI89
 
-    const std::bitset<CELL_CNT>& get_liberties(int16_t u) const { return liberties[get(u)]; }
+    const std::bitset<CELL_CNT>& get_liberties(int16_t u) const { return liberties[get(u)]; } // AI-assisted: see AI105
 
-    int16_t get_next_stone(int16_t u) const { return next_stone[u]; }
+    int16_t get_next_stone(int16_t u) const { return next_stone[u]; } // AI-assisted: see AI118
 };
 
 enum class MoveType : int8_t{Place, Pass, Resign, Setup, DEFAULT};
 
 enum class MoveStatus : int8_t{Success, Suicide, Ko, Occupied, OutOfBounds, GameEnded, InvalidCommand};
 inline std::string MStatus_to_str(MoveStatus status){
+    // AI-assisted: see AI55
     switch (status){
         case MoveStatus::Success: return "Success";
         case MoveStatus::Suicide: return "Suicide";
@@ -211,14 +205,14 @@ inline std::string MStatus_to_str(MoveStatus status){
 
 enum class EndgameStatus : int8_t{Pass, Resignation, NotOver};
 
-// AI-assisted: see AI05, AI19
 struct UndoState{
+    // AI-assisted: see AI05, AI36
     // Storing past moves for undos.
     MoveType type = MoveType::DEFAULT;
     Color color = Color::Black;
     int16_t id{-1};
     std::vector<int16_t> captured;
-    DSU::Checkpoint dsu_cp;
+    DSU::Checkpoint dsu_cp; // AI-assisted: see AI29, AI30
 
     Hash prev_hash;
     UndoState() = default;
@@ -231,8 +225,8 @@ struct MoveState{
     std::optional<UndoState> undo_state = std::nullopt;
 };
 
-// AI-assisted: see AI26
 struct RedoState{
+    // AI-assisted: see AI36
     // Storing past moves for redos.
     MoveType type = MoveType::DEFAULT;
     int16_t id{};
@@ -244,6 +238,7 @@ struct RedoState{
 
 // Fixed-capacity 4-element stack buffer to avoid heap allocations for orthogonal neighbors
 struct SmallVec4 {
+    // AI-assisted: see AI84
     int16_t data[4]{};
     int sz = 0;
 
@@ -274,22 +269,25 @@ private:
 
     // Komi tracker
     double komi = 7.5;
-    int handicap = 0;
+    int handicap = 0; // AI-assisted: see AI127
 
     // implemeted flat array for better cache locality.
     std::array<State, CELL_CNT> board{};
+    // AI-assisted: see AI126
     std::array<bool, CELL_CNT> is_dead{};
     int dead_cnt = 0;
 
     // Structures to implement Zorbist Hashing.
     Hash curr_hash;
-    std::vector<Hash> seen_hashes;
+    std::vector<Hash> seen_hashes; // AI-assisted: see AI84
 
     bool has_seen_hash(const Hash &h) const {
+        // AI-assisted: see AI84
         return std::find(seen_hashes.rbegin(), seen_hashes.rend(), h) != seen_hashes.rend();
     }
 
     bool has_seen_hash_fast(const Hash &h, size_t depth = 16) const {
+        // AI-assisted: see AI128
         const auto end_it = seen_hashes.rbegin() + std::min(seen_hashes.size(), depth);
         return std::find(seen_hashes.rbegin(), end_it, h) != end_it;
     }
@@ -301,16 +299,13 @@ private:
     mutable std::vector<int> st;
     mutable std::array<bool, CELL_CNT> visited{};
 
-    // AI-assisted: see AI08
     // Helper for territory counting
     template <bool CheckDead>
     int score_cnt_helper(int16_t id) const;
 
-    // AI-assisted: see AI04, AI13, AI16, AI18
     // Helper function to check if a move is suicide. 
     // This function also collects data of empty, friendly and opponent cells 
     bool is_suicide(int16_t id, Color color, SmallVec4 &empty, SmallVec4 &friendly, SmallVec4 &opponent);
-    // AI-assisted: see AI18, AI19, AI21
     // Helper to check if a placement is suicide.
     // Also collects opponent roots to check hash.
     bool is_suicide(int16_t id, Color color, SmallVec4 &opponent);
@@ -325,7 +320,7 @@ private:
 
     //std::random_device rd;
 
-    std::mt19937 gen;
+    std::mt19937 gen; // AI-assisted: see AI77, AI95
 
     std::uniform_int_distribution<int> get_rand;
 
@@ -351,13 +346,13 @@ public:
     void seed_gen(uint64_t s) { gen.seed(s); }
 
     inline uint32_t rand_below(uint32_t bound) {
+        // AI-assisted: see AI83
         return static_cast<uint32_t>((static_cast<uint64_t>(gen()) * bound) >> 32);
     }
 
     inline uint64_t rand(){
         return static_cast<uint64_t>(gen());
     }
-    // AI-assisted: see AI03
     Board(int sz = 19, double km = 7.5, int hc = 0);
 
     // Helper to get cell id from Point
@@ -366,11 +361,9 @@ public:
     // Helper to get cell id from r, c
     inline int16_t get(int r, int c) const { return static_cast<int16_t>(r * board_size + c); }
 
-    // AI-assisted: see AI17
     bool is_legal(int16_t curr_id, Color color);
     bool is_legal_fast(int16_t curr_id, Color color);
 
-    // AI-assisted: see AI17
     std::vector<int16_t> get_legal_moves(Color color);
 
     bool is_eye(int16_t id, Color color);
@@ -383,14 +376,12 @@ public:
 
     void getReasonablePts(Color color, std::vector<int16_t> &out);
 
-    // AI-assisted: see AI02, AI03, AI04, AI05, AI08, AI19
     MoveState place(int16_t curr_id, Color color);
     MoveState place_fast(int16_t curr_id, Color color);
 
     MoveState place(Point point, Color color);
     MoveState place_fast(Point point, Color color);
 
-    // AI-assisted: see AI05, AI08, AI20, AI23
     void undo(const UndoState &state);
 
     inline int get_white_cnt() const { return white_cnt; }
@@ -415,20 +406,20 @@ public:
     inline State get_cell(int r, int c) const {
         if (static_cast<unsigned>(r) >= static_cast<unsigned>(board_size) ||
             static_cast<unsigned>(c) >= static_cast<unsigned>(board_size)) {
-            return State::OutOfBounds;
+            return State::OutOfBounds; // AI-assisted: see AI91
         }
         return board[get(r, c)];
     }
 
-    inline State get_cell_unchecked(int id) const { return board[id]; }
+    inline State get_cell_unchecked(int id) const { return board[id]; } // AI-assisted: see AI102
 
     inline bool is_empty_cell(int r, int c) const {
         return get_cell(r, c) == State::Empty;
     }
-    // AI-assisted: see AI12
     void display(std::ostream& os = std::cout) const;
 
     bool toggle_dead_group(int16_t id){
+        // AI-assisted: see AI126
         if (id < 0 || id >= cell_cnt) return false;
         if (board[id] != State::Black && board[id] != State::White) return false;
         const bool target = !is_dead[id];
@@ -446,6 +437,7 @@ public:
     bool toggle_dead_group(int r, int c) { return toggle_dead_group(to_id(r, c)); }
 
     void clear_dead() {
+        // AI-assisted: see AI126
         is_dead.fill(false);
         dead_cnt = 0;
     }
@@ -458,7 +450,6 @@ public:
 
     bool is_dead_stone(int r, int c) const { return is_dead_stone(to_id(r, c)); }
 
-    // AI-assisted: see AI08
     double calculate_score() const;
 
     int get_cell_cnt() const {return cell_cnt;}
@@ -485,39 +476,35 @@ public:
     }
 };
 
-// AI-assisted: see AI05
 class HistoryTracker{
 private:
     int handicap_cnt{};
     Color current_turn = Color::Black;
 
+    // AI-assisted: see AI64
     std::vector<Point> AddedBlack;
     std::vector<Point> AddedWhite;
 
+    // AI-assisted: see AI05
     std::vector<UndoState> undo_stack;
     std::vector<RedoState> redo_stack;
 public:
     HistoryTracker(int handicap = 0, Color start_turn = Color::Black);
 
-    // AI-assisted: see AI26
     EndgameStatus is_game_over() const;
     bool has_started() const {return !undo_stack.empty();}
     Color get_turn() const;
 
-    // AI-assisted: see AI05
     MoveStatus play_move(Board &board, int16_t id, Color color);
 
     MoveStatus play_move(Board &board, Point p, Color color){return play_move(board, board.get(p), color);}
     MoveStatus place_setup(Board &board, int16_t id, Color color);
 
     MoveStatus place_setup(Board &board, Point p, Color color){return place_setup(board, board.get(p), color);}
-    // AI-assisted: see AI05, AI23
     bool undo_move(Board &board);
 
-    // AI-assisted: see AI05
     bool redo_move(Board &board);
 
-    // AI-assisted: see AI26
     bool pass(Color color);
 
     bool resign(Color color);
@@ -528,6 +515,6 @@ public:
 
     const std::vector<Point>& get_added_black() const {return AddedBlack;}
     const std::vector<Point>& get_added_white() const {return AddedWhite;}
-    Color get_start_turn() const {return current_turn;}
+    Color get_start_turn() const {return current_turn;} // AI-assisted: see AI67
     int get_handicap_cnt() const {return handicap_cnt;}
 };

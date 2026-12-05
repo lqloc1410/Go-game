@@ -1,4 +1,3 @@
-// AI-assisted: see AI39
 #include <iostream>
 #include <algorithm>
 #include <random>
@@ -6,6 +5,7 @@
 #include <iostream>
 #include <filesystem>
 
+// AI-assisted: see AI57
 #if defined(_WIN32) && defined(_UCRT)
 #include <stdio.h>
 extern "C" {
@@ -25,6 +25,7 @@ namespace fs = std::filesystem;
 namespace {
     //assets/themes/folder/file
     std::string resolve(const std::string& folder, const std::string& file) {
+            // AI-assisted: see AI178
             const std::string mine = "assets/themes/" + folder + "/" + file;
             if (fs::exists(mine)) return mine;
             const std::string zen = "assets/themes/zen/" + file;
@@ -38,6 +39,7 @@ namespace {
 }
 
 void Audio::apply(const audioSettings& s) {
+    // AI-assisted: see AI141, AI178
     cur_ = s;
     if (s.sfxTheme != sfxTheme_) loadSfxTheme(s.sfxTheme);
 
@@ -63,6 +65,7 @@ void Audio::apply(const audioSettings& s) {
 }
 
 void  Audio::loadSfxTheme(int index) {
+    // AI-assisted: see AI45, AI178
     sfxTheme_ = index;
     const std::string folder = audioThemeFolder(index);
     static const char* files[kSfxCount] = {"stone.wav", "capture.wav", "error.wav", "endgame.wav"};
@@ -78,6 +81,7 @@ void  Audio::loadSfxTheme(int index) {
 
 
 void Audio::startMusic(const std::string& path) {
+    // AI-assisted: see AI45, AI178
     if (path.empty()) {
         bgm.stop();
         currentMusic.clear();
@@ -94,11 +98,13 @@ void Audio::startMusic(const std::string& path) {
 }
 
 void Audio::applyVolumes() {
+    // AI-assisted: see AI178
     for (Sfx& s : sfx_) s.snd.setVolume(cur_.sfxVolume);
     if (musicState == state::None) bgm.setVolume(cur_.bgmVolume);
 }
 
 void Audio::update(float dt) {
+    // AI-assisted: see AI141, AI178
     if (musicState == state::None) return;
     constexpr float kmusicState = 0.35f;
     musicFade += dt;
@@ -113,6 +119,7 @@ void Audio::update(float dt) {
 }
 
 void Audio::play(int which, bool enabled, float pitch) {
+    // AI-assisted: see AI45, AI178
     Sfx& s = sfx_[which];
     if (!enabled || !s.ok) return;
     s.snd.setPitch(pitch);

@@ -2,6 +2,7 @@
 #include <iostream>
 
 bool Fonts::load(const std::string& dir) {
+    // AI-assisted: see AI22
     const std::string game_titleFile = "TokyoTaiyakiDEMO-Regular.otf";
     const std::string title_boldFile = "CinzelDecorative-Bold.ttf";
     const std::string title_regularFile = "CinzelDecorative-Regular.ttf";
