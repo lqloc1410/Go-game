@@ -1,0 +1,32 @@
+ENDGAME NotOver
+
+     0  1  2  3  4  5  6  7  8  9 10 11 12 
+ 0   O  X  O  O  O  O  X  .  .  .  X  X  X  13
+ 1   O  .  .  .  .  O  X  X  X  X  .  .  X  12
+ 2   .  O  O  .  O  O  X  X  .  .  .  X  X  11
+ 3   O  .  O  O  X  X  X  X  X  .  X  .  X  10
+ 4   O  X  O  X  .  X  O  O  X  X  X  X  X  9
+ 5   O  O  X  X  X  X  O  O  O  O  X  X  O  8
+ 6   X  O  X  O  O  O  O  X  X  X  X  O  O  7
+ 7   .  X  O  O  .  O  X  X  O  X  O  .  O  6
+ 8   X  .  X  O  O  .  O  O  O  X  O  O  .  5
+ 9   .  X  X  X  X  O  .  .  .  O  .  O  O  4
+10   X  O  O  O  X  O  O  .  O  O  O  X  O  3
+11   O  .  O  X  X  O  .  O  X  O  X  X  .  2
+12   .  O  O  O  X  O  O  .  .  O  X  .  X  1
+     A  B  C  D  E  F  G  H  J  K  L  M  N 
+Success -1
+COUNTS 63 69 132
+2 1 2 2 2 2 1 0 0 0 1 1 1
+2 0 0 0 0 2 1 1 1 1 0 0 1
+0 2 2 0 2 2 1 1 0 0 0 1 1
+2 0 2 2 1 1 1 1 1 0 1 0 1
+2 1 2 1 0 1 2 2 1 1 1 1 1
+2 2 1 1 1 1 2 2 2 2 1 1 2
+1 2 1 2 2 2 2 1 1 1 1 2 2
+0 1 2 2 0 2 1 1 2 1 2 0 2
+1 0 1 2 2 0 2 2 2 1 2 2 0
+0 1 1 1 1 2 0 0 0 2 0 2 2
+1 2 2 2 1 2 2 0 2 2 2 1 2
+2 0 2 1 1 2 0 2 1 2 1 1 0
+0 2 2 2 1 2 2 0 0 2 1 0 1

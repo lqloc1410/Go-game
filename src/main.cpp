@@ -59,7 +59,7 @@ int main() {
     // AI-assisted: see AI148
     sf::ContextSettings settings;
     settings.antialiasingLevel = 8; // 4 or 8 (driver clamps to max supported)
-    sf::RenderWindow window(sf::VideoMode(1150, 800), "Go UI - dev", sf::Style::Default, settings);
+    sf::RenderWindow window(sf::VideoMode(1150, 800), "Go Game", sf::Style::Default, settings);
     window.setFramerateLimit(60);
     //window.setVerticalSyncEnabled(true);
     window.setView(makeLetterboxView(window.getSize())); // AI-assisted: see AI23
