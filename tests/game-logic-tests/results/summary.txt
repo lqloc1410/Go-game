@@ -1,4 +1,3 @@
-[RE] TC100.in
 [AC] TC101.in
 [AC] TC102.in
 [AC] TC103.in
@@ -59,14 +58,14 @@
 [RE] TC88.in
 [RE] TC89.in
 [RE] TC90.in
-[RE] TC91.in
-[RE] TC92.in
-[RE] TC93.in
-[RE] TC94.in
-[RE] TC95.in
-[RE] TC96.in
-[RE] TC97.in
-[RE] TC98.in
-[RE] TC99.in
+[AC] TC91.in
+[AC] TC92.in
+[AC] TC93.in
+[AC] TC94.in
+[AC] TC95.in
+[AC] TC96.in
+[AC] TC97.in
+[AC] TC98.in
+[AC] TC99.in
 
-Total: 70 | AC: 30 | WA: 0 | RE: 40
+Total: 69 | AC: 39 | WA: 0 | RE: 30
