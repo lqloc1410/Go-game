@@ -1,14 +1,14 @@
 #include "ui/button.hpp"
 #include "ui/theme.hpp"
 
-button::button(const std::string& label, sf::Vector2f center, sf::Vector2f size, const sf::Font& font) {
+button::button(const std::string& label, sf::Vector2f center, sf::Vector2f size, const sf::Font& font, unsigned int charSize) {
     // AI-assisted: see AI49
     box.setSize(size);
     box.setOrigin(size.x / 2.f, size.y / 2.f);
     box.setPosition(center);
     box.setOutlineThickness(2.f);
     text.setFont(font);
-    text.setCharacterSize(20);
+    text.setCharacterSize(charSize);
     setLabel(label);
 }
 

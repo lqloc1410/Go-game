@@ -5,7 +5,7 @@
 class button {
     // AI-assisted: see AI49
     public:
-        button(const std::string& label, sf::Vector2f center, sf::Vector2f size, const sf::Font& font);
+        button(const std::string& label, sf::Vector2f center, sf::Vector2f size, const sf::Font& font, unsigned int charSize = 20);
         void setLabel(const std::string& s);
         void setEnabled(bool b) { enabled = b; }
         void setHover(bool h) { hover = h && enabled; }
