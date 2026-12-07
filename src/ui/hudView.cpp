@@ -19,7 +19,7 @@ namespace {
         { hudAction::Undo,   "Undo (LArr)"   },
         { hudAction::Redo,   "Redo (RArr)"   },
         { hudAction::Save,   "Save (S)"   },
-        { hudAction::SaveAs,   "Save as"   },
+        { hudAction::SaveAs,   "Save as (Shift+S)"   },
         { hudAction::Reset,  "Reset (N)"  },
         { hudAction::Menu,   "Menu (Esc)"   },
     }};
@@ -49,7 +49,7 @@ void hudView::ensureButtons(float panelX) {
     for (std::size_t i = 0; i < kButtonCount; ++i) {
         const std::size_t col = i % 2;
         const std::size_t row = i / 2;
-        btns_[i] = button(kButtonSpecs[i].label, {colX[col], startY + row * rowStep}, sz, fonts_.body);
+        btns_[i] = button(kButtonSpecs[i].label, {colX[col], startY + row * rowStep}, sz, fonts_.body, 16);
     }
 }
 
