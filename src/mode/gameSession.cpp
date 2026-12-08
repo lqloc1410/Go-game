@@ -74,7 +74,14 @@ AISearchInput GameSession::captureAIInput() const {
 
 int16_t GameSession::computeAIMove(const Board& boardCopy, Color aiColor, MoveType lastType) {
     // AI-assisted: see AI149
-    return ai_.choose_move(boardCopy, aiColor, lastType);
+    // Timer start. Will be commented out after finish testing
+    // std::chrono::high_resolution_clock::time_point start_time = std::chrono::high_resolution_clock::now();
+    int16_t ans = ai_.choose_move(boardCopy, aiColor, lastType);
+    // Timer end. Will be commented out after finish testing
+    // std::chrono::high_resolution_clock::time_point end_time = std::chrono::high_resolution_clock::now();
+    // std::chrono::duration<double, std::milli> elapsed = end_time - start_time;
+    // std::cout  << elapsed.count() << ' ';
+    return ans;
 }
 
 MoveInfo GameSession::applyAIMove(int16_t move_id) {

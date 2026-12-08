@@ -655,7 +655,7 @@ int main() {
             aiThinking = true;
             aiFuture = std::async(std::launch::async, [&game, input]() {
                 return game.computeAIMove(input.board, input.color, input.lastMoveType);
-            });
+            }); 
         }
         if (aiThinking && aiFuture.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) {
             int16_t moveId = aiFuture.get();
