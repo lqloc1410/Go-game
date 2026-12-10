@@ -62,7 +62,7 @@ public:
     bool isDeadStone(int x, int y) const { return game_.is_dead_stone(y, x); }
     bool hasDeadStones() const { return game_.has_dead_stones(); }
     void clearDeadStones() { game_.clear_dead_stones(); }
-    void autoMarkDeadStones(int rollout_cnt = 300) { game_.auto_mark_dead_stones(rollout_cnt); }
+    void autoMarkDeadStones(int rollout_cnt = 5000) { game_.auto_mark_dead_stones(rollout_cnt); }
 
     bool save() const{return game_.save();}
     bool save(const std::string& path) const { return game_.save(path); }
