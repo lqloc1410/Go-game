@@ -115,11 +115,11 @@ tests/game-logic-tests/results/
 | `UNDO` | *(none)* | Reverts the latest move (`Place`, `Pass`, or `Resign`) via `undo_move()` (no-op if empty). Silent. |
 | `LEGAL` | `<coord> <color>` | Non-mutating legality check (returns `0` if game is over, else `is_legal()`). Prints `LEGAL <r> <c> <color> <0|1>`. |
 | `COUNTS` | *(none)* | Prints `COUNTS <black_cnt> <white_cnt> <total_cnt>`. |
-| `ENDGAME` | *(none)* | Prints `ENDGAME <NotOver|Pass|Resignation>`. |
-| `TURN` | *(none)* | Prints `TURN <B|W>` via `get_turn()`. |
+| `ENDGAME` | *(none)* | Prints `ENDGAME <NotOver\|Pass\|Resignation>`. |
+| `TURN` | *(none)* | Prints `TURN <B\|W>` via `get_turn()`. |
 | `LIB` | `<coord>` | Prints `LIB <r> <c> <count_lib> <only_lib_id_or_-1>` (`0 -1` if empty or OOB). |
 | `GROUP` | `<coord>` | Prints `GROUP <r> <c> <size> <sgf_coords...>` (`0` if empty or OOB). |
-| `SAME_GROUP` | `<coord1> <coord2>` | Prints `SAME_GROUP <r1> <c1> <r2> <c2> <0|1>` (`1` iff both occupied and connected; `0` otherwise). |
+| `SAME_GROUP` | `<coord1> <coord2>` | Prints `SAME_GROUP <r1> <c1> <r2> <c2> <0\|1>` (`1` iff both occupied and connected; `0` otherwise). |
 | `DISPLAY` | *(none)* | Calls `display(std::cout)` (human-readable `.`/`X`/`O` board with Go coordinates). |
 
 ---

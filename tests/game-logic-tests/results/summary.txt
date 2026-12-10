@@ -28,16 +28,16 @@
 [AC] TC58.in
 [AC] TC59.in
 [AC] TC60.in
-[RE] TC61.in
-[RE] TC62.in
-[RE] TC63.in
-[RE] TC64.in
-[RE] TC65.in
-[RE] TC66.in
-[RE] TC67.in
-[RE] TC68.in
-[RE] TC69.in
-[RE] TC70.in
+[AC] TC61.in
+[AC] TC62.in
+[AC] TC63.in
+[AC] TC64.in
+[AC] TC65.in
+[AC] TC66.in
+[AC] TC67.in
+[AC] TC68.in
+[AC] TC69.in
+[AC] TC70.in
 [RE] TC71.in
 [RE] TC72.in
 [RE] TC73.in
@@ -68,4 +68,4 @@
 [AC] TC98.in
 [AC] TC99.in
 
-Total: 69 | AC: 39 | WA: 0 | RE: 30
+Total: 69 | AC: 49 | WA: 0 | RE: 20
