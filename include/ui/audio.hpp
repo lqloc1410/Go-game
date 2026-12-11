@@ -4,7 +4,7 @@
 #include "ui/audiosettings.hpp"
 
 class Audio {
-    // AI-assisted: see AI45, AI141, AI178
+    // AI-assisted: see AI37, AI115, AI142
     public:
         void apply(const audioSettings& s);
         void update(float dt);

@@ -48,12 +48,12 @@ void BoardView::resetAnimation() {
 }
 
 sf::Vector2f BoardView::gridToPixel(int x, int y) const {
-    // AI-assisted: see AI20
+    // AI-assisted: see AI16
     return {origin_.x + cell_ * (x + 1), origin_.y + cell_ * (y + 1)};
 }
 
 std::optional<GridPos> BoardView::pixelToGrid(sf::Vector2f p) const {
-    // AI-assisted: see AI20
+    // AI-assisted: see AI16
     float fx = (p.x - origin_.x) / cell_ - 1.f, fy = (p.y - origin_.y) / cell_ - 1.f;
     int gx = static_cast<int>(std::lround(fx)), gy = static_cast<int>(std::lround(fy));
     if (gx < 0 || gy < 0 || gx >= n_ || gy >= n_) return std::nullopt;
@@ -62,7 +62,7 @@ std::optional<GridPos> BoardView::pixelToGrid(sf::Vector2f p) const {
 }
 
 void BoardView::rebuildStatic() const {
-    // AI-assisted: see AI113, AI138, AI141, AI178
+    // AI-assisted: see AI94, AI113, AI115, AI142
     themeManager& tm = themeManager::instance();
     const theme& th = tm.get(look_);
     const unsigned px = static_cast<unsigned>(size_) * kSuperSample;
@@ -125,7 +125,7 @@ void BoardView::rebuildStatic() const {
 }
 
 void classic(sf::RenderTarget& t, sf::Vector2f c, float r, bool black, const theme& th) {
-    // AI-assisted: see AI173
+    // AI-assisted: see AI124
     const float rw = std::min(th.rimWidth, r * 0.3f);
     const float rd = r - rw;
     sf::CircleShape disc(rd, 48);
@@ -168,7 +168,7 @@ void classic(sf::RenderTarget& t, sf::Vector2f c, float r, bool black, const the
 }
 
 void glass(sf::RenderTarget& t, sf::Vector2f c, float r, bool black) {
-    // AI-assisted: see AI173
+    // AI-assisted: see AI124
     auto disc = [&](sf::Vector2f p, float rad, sf::Color col, float sy = 1.f) {
         sf::CircleShape s(rad, 64);
         s.setOrigin(rad, rad);
@@ -221,7 +221,7 @@ void glass(sf::RenderTarget& t, sf::Vector2f c, float r, bool black) {
 
 constexpr bool kPixelFace = true;
 void pixel(sf::RenderTarget& t, sf::Vector2f c, float r, bool black) {
-    // AI-assisted: see AI173
+    // AI-assisted: see AI124
     const int cells = (r < 14.f) ? 9 : (r < 26.f ? 11 : 13);
     const float ps = 2.f * r / cells;
     const float half = cells / 2.f;
@@ -266,7 +266,7 @@ void pixel(sf::RenderTarget& t, sf::Vector2f c, float r, bool black) {
 }
 
 void BoardView::rebuildStones() const {
-    // AI-assisted: see AI173
+    // AI-assisted: see AI124
     themeManager& tm = themeManager::instance();
     const theme& th = tm.get(look_);
     const float r = cell_ * 0.46f;
@@ -293,7 +293,7 @@ void BoardView::rebuildStones() const {
 }
 
 void BoardView::drawStone(sf::RenderTarget& t, sf::Vector2f p, int who, float a01, float scale) const {
-    // AI-assisted: see AI141, AI173
+    // AI-assisted: see AI115, AI124
     if (stonesDirty_ || stoneVersion_ != themeManager::instance().version()) rebuildStones();
     sf::Sprite s(stoneTex_[who == 1 ? 0 : 1].getTexture());
     s.setOrigin(stonePx_/2.f, stonePx_/2.f);
@@ -313,7 +313,7 @@ void BoardView::draw(sf::RenderWindow& w, const std::function<int(int, int)>& st
                     const std::function<int(int, int)>& territoryAt) const {
     themeManager& tm = themeManager::instance();
     const theme& th = tm.current();
-    // AI-assisted: see AI113
+    // AI-assisted: see AI94
     if (staticDirty_ || themeVersion_ != tm.version()) rebuildStatic();     // only when the size, layout or theme changed
 
     sf::Sprite layer(staticTex_.getTexture());
@@ -321,7 +321,7 @@ void BoardView::draw(sf::RenderWindow& w, const std::function<int(int, int)>& st
     layer.setPosition(origin_);
     w.draw(layer);
 
-    // AI-assisted: see AI141
+    // AI-assisted: see AI115
     // capture animation: stones that vanished since the last frame fade out
     const float dt = animClock_.restart().asSeconds();
     const std::size_t total = static_cast<std::size_t>(n_) * n_;
@@ -355,7 +355,7 @@ void BoardView::draw(sf::RenderWindow& w, const std::function<int(int, int)>& st
                         w.draw(sq);
                     }
 
-    // AI-assisted: see AI133
+    // AI-assisted: see AI110
     // stones (dead stones faded with an X) 
     auto cross = [&](sf::Vector2f p) {
         const float len = r * 1.1f, t = std::max(2.f, r * 0.12f);
@@ -382,7 +382,7 @@ void BoardView::draw(sf::RenderWindow& w, const std::function<int(int, int)>& st
         drawStone(w, gridToPixel(f.x, f.y), f.who, k, 0.85f + 0.15f * k);
     }
 
-    // AI-assisted: see AI115
+    // AI-assisted: see AI95
     // last move marker 
     if (lastMove && stoneAt(lastMove->x, lastMove->y) != 0) {
         int who = stoneAt(lastMove -> x, lastMove -> y);
@@ -400,7 +400,7 @@ void BoardView::draw(sf::RenderWindow& w, const std::function<int(int, int)>& st
         }
     }
 
-    // AI-assisted: see AI20
+    // AI-assisted: see AI16
     // hover ghost: about 40% opacity 
     if (hover_ && stoneAt(hover_->x, hover_->y) == 0)
         drawStone(w, gridToPixel(hover_->x, hover_->y), currentPlayer, 0.40f);

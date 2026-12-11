@@ -13,7 +13,7 @@ namespace {
     };
 
     constexpr std::array<ButtonSpec, hudView::kButtonCount> kButtonSpecs = {{
-        // AI-assisted: see AI147, AI176
+        // AI-assisted: see AI119, AI133
         { hudAction::Pass,   "Pass (P)"   },
         { hudAction::Resign, "Resign (R)" },
         { hudAction::Undo,   "Undo (LArr)"   },
@@ -37,7 +37,7 @@ hudView::hudView(const Fonts& fonts) : fonts_(fonts), btns_ {
     } {}
 
 void hudView::ensureButtons(float panelX) {
-    // AI-assisted: see AI147
+    // AI-assisted: see AI119
     if (builtPanelX == panelX) return;
     builtPanelX = panelX;
 
@@ -54,7 +54,7 @@ void hudView::ensureButtons(float panelX) {
 }
 
 void hudView::push(const std::string& t, float sec) {
-    // AI-assisted: see AI22, AI138
+    // AI-assisted: see AI18, AI113
     for (auto& old : toasts_)
         if (old.text == t) { old.left = sec; return; }
     toasts_.push_back({t, sec});
@@ -62,13 +62,13 @@ void hudView::push(const std::string& t, float sec) {
 }
 
 void hudView::update(float dt) {
-    // AI-assisted: see AI22
+    // AI-assisted: see AI18
     for (auto& t : toasts_) t.left -= dt;
     while (!toasts_.empty() && toasts_.front().left <= 0.f) toasts_.pop_front();
 }
 
 void hudView::updateButtons(sf::Vector2f mouse, float panelX, const hudButtonStates& states) {
-    // AI-assisted: see AI147
+    // AI-assisted: see AI119
     ensureButtons(panelX);
     const bool enabled[kButtonCount] = {
         states.canPass,
@@ -87,7 +87,7 @@ void hudView::updateButtons(sf::Vector2f mouse, float panelX, const hudButtonSta
 }
 
 hudAction hudView::handleClick(sf::Vector2f mouse, float panelX, const hudButtonStates& states) {
-    // AI-assisted: see AI147
+    // AI-assisted: see AI119
     updateButtons(mouse, panelX, states);
     for (std::size_t i = 0; i < kButtonCount; ++i) {
         if (btns_[i].contains(mouse)) return kButtonSpecs[i].action;
@@ -100,7 +100,7 @@ void hudView::draw(sf::RenderWindow& w, float panelX, int currentPlayer,
                    const std::string& headline, const std::string& subline) {
     ensureButtons(panelX);
 
-    // AI-assisted: see AI22, AI23, AI141
+    // AI-assisted: see AI18, AI19, AI115
     const theme& th = themeManager::instance().current();
     const sf::Color muted  = mixColor(th.hudPanel, th.textPrimary, 0.55f);
     
@@ -118,7 +118,7 @@ void hudView::draw(sf::RenderWindow& w, float panelX, int currentPlayer,
     w.draw(panel);
 
     float x = panelX + 24.f;
-    // AI-assisted: see AI133
+    // AI-assisted: see AI110
     if (!headline.empty()) {
         text(fonts_.title_bold, headline, x, 30.f, 26, th.accent);
         if (!subline.empty()) text(fonts_.title_bold, subline, x, 70.f, 24, th.accent);

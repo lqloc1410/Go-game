@@ -14,7 +14,7 @@ sf::Color mixColor(sf::Color a, sf::Color b, float t) {
 sf::Color withAlpha(sf::Color c, int alpha) { c.a = static_cast<sf::Uint8>(alpha); return c; }
 
 const sf::Texture* themeManager::boardTexture(themeID id) {
-    // AI-assisted: see AI178
+    // AI-assisted: see AI142
     int i = static_cast<int>(id);
     ensureLoaded(i);
     return res_[i].boardOk ? &res_[i].board : nullptr;
@@ -23,7 +23,7 @@ const sf::Texture* themeManager::boardTexture(themeID id) {
 themeManager& themeManager::instance() { static themeManager inst; return inst; }
 
 themeManager::themeManager() {
-    // AI-assisted: see AI141
+    // AI-assisted: see AI115
     {   // Zen
         theme& t = themes_[0];
         t.id = themeID::zen;  t.name = "zen";  t.displayName = "Traditional Zen";
@@ -71,7 +71,7 @@ themeManager::themeManager() {
 }
 
 void themeManager::ensureLoaded(int i) {
-    // AI-assisted: see AI141
+    // AI-assisted: see AI115
     Resources& r = res_[i];
     if (r.loaded) return;                 
     r.loaded = true;
@@ -94,7 +94,7 @@ const sf::Texture* themeManager::boardTex() {
 }
 
 void themeManager::set(themeID id) {
-    // AI-assisted: see AI141
+    // AI-assisted: see AI115
     if (id == id_) return;
     id_ = id;
     ensureLoaded(static_cast<int>(id_));
@@ -103,7 +103,7 @@ void themeManager::set(themeID id) {
 }
 
 void themeManager::loadChoice(const std::string& path) {
-    // AI-assisted: see AI148, AI163
+    // AI-assisted: see AI120, AI134
     std::filesystem::path target = path.empty() ? defaultThemeConfigPath() : std::filesystem::path(path);
     std::ifstream in(target);
     std::string boardName;
@@ -117,7 +117,7 @@ void themeManager::loadChoice(const std::string& path) {
 }
 
 void themeManager::saveChoice(const std::string& path) const {
-    // AI-assisted: see AI148, AI163
+    // AI-assisted: see AI120, AI134
     std::filesystem::path target = path.empty() ? defaultThemeConfigPath() : std::filesystem::path(path);
     if (target.has_parent_path()) {
         std::filesystem::create_directories(target.parent_path());

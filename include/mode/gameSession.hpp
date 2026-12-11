@@ -21,7 +21,7 @@ struct MoveInfo {
 };
 
 struct AISearchInput {
-    // AI-assisted: see AI149
+    // AI-assisted: see AI121
     Board board; // Board is already a copyable value type (used in Game.cpp / AI.cpp)
     Color color;
     MoveType lastMoveType;
@@ -72,7 +72,7 @@ public:
     EndgameStatus endgameStatus() const {return game_.is_game_over();}
     
     std::optional<std::pair<int, int>> lastMove() const {
-        // AI-assisted: see AI116, AI133
+        // AI-assisted: see AI95, AI110
         const auto& h = game_.get_history().get_history();
         if (h.empty()) return std::nullopt;
         const UndoState& u = h.back();
@@ -81,7 +81,7 @@ public:
     }
 
     Phase phase() const {
-        // AI-assisted: see AI133
+        // AI-assisted: see AI110
         switch (game_.is_game_over()) {
             case EndgameStatus::NotOver: return Phase::Playing;
             case EndgameStatus::Resignation: return Phase::Finished;
@@ -89,7 +89,7 @@ public:
         }
     }
     bool confirmScore() {
-        // AI-assisted: see AI133
+        // AI-assisted: see AI110
         if (phase() != Phase::Marking) return false;
         scoreConfirmed_ = true;
         return true;
@@ -99,10 +99,10 @@ public:
         if (phase() != Phase::Marking) return false;
         clearDeadStones();
         scoreConfirmed_ = false;
-        return undo() && undo(); // AI-assisted: see AI133, AI158
+        return undo() && undo(); // AI-assisted: see AI110, AI128
     }
     void syncPhase() {
-        // AI-assisted: see AI133
+        // AI-assisted: see AI110
         if (!isGameOver()) scoreConfirmed_ = false;
     }
     std::optional<Color> resignedPlayer() const {return game_.get_resigned_player();}

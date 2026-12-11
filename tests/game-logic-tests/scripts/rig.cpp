@@ -19,7 +19,7 @@ using HistoryType = HistoryTracker;
 #endif
 
 namespace {
-// AI-assisted: see AI170
+// AI-assisted: see AI140
 
 std::string trim(const std::string& s) {
     size_t start = 0;

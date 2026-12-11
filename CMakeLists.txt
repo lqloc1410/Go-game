@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(GoGame LANGUAGES CXX)
 
-# AI-assisted: see AI168
+# AI-assisted: see AI137
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
@@ -13,7 +13,7 @@ find_package(Threads REQUIRED)
 
 option(GO_USE_SYSTEM_SFML "Prefer pre-installed SFML over FetchContent" OFF)
 
-# AI-assisted: see AI156
+# AI-assisted: see AI126
 # On Linux/macOS, reuse an already-installed SFML 2.x if available (e.g. Homebrew sfml@2 or apt libsfml-dev).
 # On Windows, default to FetchContent for reproducible static builds without manual setup.
 if(UNIX OR GO_USE_SYSTEM_SFML)
@@ -69,7 +69,7 @@ if(NOT SFML_FOUND)
     FetchContent_MakeAvailable(SFML)
 endif()
 
-# AI-assisted: see AI112, AI156, AI168
+# AI-assisted: see AI93, AI126, AI137
 option(GO_NATIVE "Compile with -march=native (fast, but only runs on this CPU)" ON)
 if(MINGW)
     option(GO_LTO "Link-time optimization in Release builds" OFF)
@@ -97,7 +97,7 @@ function(go_optimize target)
     endif()
 endfunction()
 
-# AI-assisted: see AI18, AI144, AI161
+# AI-assisted: see AI14, AI117, AI131
 set(SOURCES
     src/mode/gameSession.cpp
     src/ui/fonts.cpp
@@ -129,11 +129,11 @@ target_link_libraries(GoCore PUBLIC
     sfml-audio
     Threads::Threads
 )
-# AI-assisted: see AI148
+# AI-assisted: see AI120
 target_compile_definitions(GoCore PRIVATE GO_PROJECT_ROOT="${CMAKE_SOURCE_DIR}")
 
 function(add_go_program e)
-    # AI-assisted: see AI18, AI57, AI112, AI156, AI167
+    # AI-assisted: see AI14, AI47, AI93, AI126, AI137
     add_executable(${e} src/${e}.cpp)
     target_link_libraries(${e} PRIVATE GoCore)
 

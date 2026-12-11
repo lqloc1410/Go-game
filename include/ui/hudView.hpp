@@ -7,10 +7,10 @@
 #include "ui/button.hpp"
 #include "ui/fonts.hpp"
 
-enum class hudAction { None, Pass, Resign, Undo, Redo, Save, SaveAs, Reset, Menu }; // AI-assisted: see AI147, AI176
+enum class hudAction { None, Pass, Resign, Undo, Redo, Save, SaveAs, Reset, Menu }; // AI-assisted: see AI119, AI133
 
 struct hudButtonStates {
-    // AI-assisted: see AI147, AI176
+    // AI-assisted: see AI119, AI133
     bool canPass   = false;
     bool canResign = false;
     bool canUndo   = false;

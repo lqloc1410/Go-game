@@ -41,11 +41,11 @@ public:
     EndgameStatus is_game_over() const {return history.is_game_over();}
     int get_size() const { return board.get_size(); }
     double get_komi() const { return board.get_komi(); }
-    void set_komi(double km) { board.set_komi(km); } // AI-assisted: see AI85
+    void set_komi(double km) { board.set_komi(km); } // AI-assisted: see AI69
     int get_black_cnt() const { return board.get_black_cnt(); }
     int get_white_cnt() const { return board.get_white_cnt(); }
     double calculate_score() const { return board.calculate_score(); }
-    // AI-assisted: see AI126, AI132
+    // AI-assisted: see AI103, AI109
     double estimate_score(int rollout_cnt = 300) const;
     bool toggle_dead_group(int16_t id) { return board.toggle_dead_group(id); }
     bool toggle_dead_group(int r, int c) { return board.toggle_dead_group(r, c); }
@@ -60,7 +60,7 @@ public:
     const HistoryTracker& get_history() const { return history; }
     const GameLog& get_log() const { return log; }
 
-    // AI-assisted: see AI140
+    // AI-assisted: see AI114
     bool get_is_ai() const { return log.get_is_ai(); }
     Difficulty get_ai_difficulty() const { return log.get_difficulty(); }
     std::string get_ai_difficulty_str() const { return log.get_difficulty_str(); }

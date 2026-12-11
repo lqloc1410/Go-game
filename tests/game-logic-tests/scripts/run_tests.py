@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# AI-assisted: see AI170
+# AI-assisted: see AI140
 """Build and run differential core-logic tests comparing Board vs BoardReference."""
 
 import argparse

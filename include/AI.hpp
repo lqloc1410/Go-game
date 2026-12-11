@@ -15,14 +15,14 @@
 #include <GameLogic.hpp>
 
 namespace AIConstants {
-    // AI-assisted: see AI122
+    // AI-assisted: see AI99
     // PUCT & selection
     inline constexpr double kInitialBestScore = -1e9;
     inline constexpr double kFpuReduction = 0.25;
     inline constexpr double kDefaultParentWinrate = 0.5;
     inline constexpr int kMaxSelectDepth = 300;
     inline constexpr double kProgressiveWideningCoeff = 0.5;
-    // AI-assisted: see AI130
+    // AI-assisted: see AI107
     inline constexpr int kPwRootStartSmall = 12;                       // Initial root children on <=9x9
     inline constexpr int kPwRootStartMedium = 16;                      // Initial root children on <=13x13
     inline constexpr int kPwRootStartLarge = 20;                       // Initial root children on >13x13 (19x19)
@@ -42,14 +42,14 @@ namespace AIConstants {
 
     // Candidate move scoring: tactical penalties & bonuses
     inline constexpr double kMultiStoneSelfAtariPenalty = 0.01;
-    inline constexpr double kThrowInAtariPenalty = 0.03;               // AI-assisted: see AI130 // Harshly downweight non-capturing 1-lib throw-ins so priors favor solid shapes
+    inline constexpr double kThrowInAtariPenalty = 0.03;               // AI-assisted: see AI107 // Harshly downweight non-capturing 1-lib throw-ins so priors favor solid shapes
     inline constexpr double kSingleStoneSelfAtariPenalty = 0.01;
     inline constexpr double kSelfLibertyTighteningPenalty = 0.05;
     inline constexpr double kPureSelfLibertyFillPenalty = 0.02;
-    inline constexpr double kFortressOverfillPenalty = 0.20;           // AI-assisted: see AI130 // Prevent filling empty joints inside already-safe (>=4 lib) friendly walls
-    inline constexpr double kWeakIsolatedAttachmentPenalty = 0.40;     // AI-assisted: see AI130 // Discount fragile 2-lib isolated probes touching strong (>=3 lib) enemy stones
+    inline constexpr double kFortressOverfillPenalty = 0.20;           // AI-assisted: see AI107 // Prevent filling empty joints inside already-safe (>=4 lib) friendly walls
+    inline constexpr double kWeakIsolatedAttachmentPenalty = 0.40;     // AI-assisted: see AI107 // Discount fragile 2-lib isolated probes touching strong (>=3 lib) enemy stones
     inline constexpr double kSharedLibertyDisadvantagePenalty = 0.25;
-    inline constexpr int kMaxBonusGroupSize = 10;                      // AI-assisted: see AI130 // Cap stone-count multipliers so huge groups don't monopolize top-10 widening
+    inline constexpr int kMaxBonusGroupSize = 10;                      // AI-assisted: see AI107 // Cap stone-count multipliers so huge groups don't monopolize top-10 widening
     inline constexpr int kMaxAttackThreeLibGroupSize = 8;
     inline constexpr int kSafeFortressMinLibs = 4;                     // Minimum liberties for two friendly groups to be considered safe enough not to overfill
     inline constexpr int kUrgentConnectMaxLibs = 3;                    // Only award connection bonuses when a group is <=3 libs or contested locally
@@ -60,7 +60,7 @@ namespace AIConstants {
     inline constexpr double kConnectGroupsBonusPerStone = 2.0;
     inline constexpr double kAtariSafeBonusPerStone = 6.5;
     inline constexpr double kAtariTightBonusPerStone = 3.0;
-    inline constexpr double kAttackThreeLibBonusPerStone = 2.0;        // AI-assisted: see AI130 // Apply attacking pressure to loose 3-lib enemy groups before they stabilize
+    inline constexpr double kAttackThreeLibBonusPerStone = 2.0;        // AI-assisted: see AI107 // Apply attacking pressure to loose 3-lib enemy groups before they stabilize
 
     // Candidate move scoring: opening & positional geometry
     inline constexpr int kMinOpeningStoneLimit = 8;
@@ -94,7 +94,7 @@ namespace AIConstants {
     inline constexpr uint32_t kLocalPatternRolloutDenom = 4;           // 3/4 probability ((denom-1)/denom) to sample 3x3 local pattern neighbors first
 
     // Backpropagation
-    // AI-assisted: see AI129
+    // AI-assisted: see AI106
     inline constexpr double kInvPi = 0.31830988618379067154;
     inline constexpr double kScoreMarginScaleFactor = 0.6;             // sqrt(cell_cnt) multiplier (~5.4 on 9x9, ~11.4 on 19x19) for atan score scaling
     inline constexpr double kWinrateWeight = 0.85;
@@ -105,14 +105,14 @@ namespace AIConstants {
 
     // Multi-threading & pass decision thresholds
     inline constexpr uint32_t kThreadSeedStride = 10007U;
-    // AI-assisted: see AI125
+    // AI-assisted: see AI102
     inline constexpr int kMinPassVisits = 32;
     inline constexpr double kPassAfterOppPassWinrate = 0.50;
     inline constexpr double kClearlyWinningPassWinrate = 0.85;
     inline constexpr double kHopelessPositionWinrate = 0.15;
     inline constexpr double kPassWinrateMargin = 0.03;
     inline constexpr double kClosePassWinrateMargin = 0.005;
-    // AI-assisted: see AI129
+    // AI-assisted: see AI106
     inline constexpr double kPassScoreMargin = 1.5;                    // Refuse passing back if a stone move gains >1.5 extra points
     inline constexpr double kNormalTurnPassWinrate = 0.85;
     inline constexpr double kSafeTieWinrateThreshold = 0.90;           // Minimum winrate to allow score-preserving tie-breaking at root
@@ -121,7 +121,7 @@ namespace AIConstants {
 }
 
 static inline std::pair<int, int> transform_offset(int i, int j, int k) {
-    // AI-assisted: see AI91
+    // AI-assisted: see AI75
     switch (k) {
         case 0: return { i,  j}; // Identity (0 deg)
         case 1: return { j, -i}; // Rot 90 CW
@@ -138,7 +138,7 @@ static inline std::pair<int, int> transform_offset(int i, int j, int k) {
 inline uint16_t serialize_3x3(
     const Board& board, int16_t r_center, int16_t c_center, Color color)
 {
-    // AI-assisted: see AI91, AI102
+    // AI-assisted: see AI75, AI85
     static constexpr uint8_t kMapBlack[4] = {0, 1, 2, 3};
     static constexpr uint8_t kMapWhite[4] = {0, 2, 1, 3};
     const uint8_t* cmap = (color == Color::Black) ? kMapBlack : kMapWhite;
@@ -184,7 +184,7 @@ inline uint16_t serialize_3x3(
 inline std::pair<uint16_t, uint64_t> serialize_patterns(
     const Board& board, int16_t r_center, int16_t c_center, Color color)
 {
-    // AI-assisted: see AI102
+    // AI-assisted: see AI85
     static constexpr uint8_t kMapBlack[4] = {0, 1, 2, 3};
     static constexpr uint8_t kMapWhite[4] = {0, 2, 1, 3};
     const uint8_t* cmap = (color == Color::Black) ? kMapBlack : kMapWhite;
@@ -240,13 +240,13 @@ inline std::pair<uint16_t, uint64_t> serialize_patterns(
 /// Returns true iff the 3x3 pattern hash contains at least one stone (01/10),
 /// ignoring Empty (00) and OutOfBounds (11) where both bits in the pair match.
 inline bool pattern3x3_has_stone(uint16_t h){
-    // AI-assisted: see AI98
+    // AI-assisted: see AI82
     return ((h ^ (h >> 1)) & 0x5555U) != 0;
 }
 
 /// Returns true iff the 5x5 pattern hash (48 bits) contains at least one stone (01/10).
 inline bool pattern5x5_has_stone(uint64_t h){
-    // AI-assisted: see AI98
+    // AI-assisted: see AI82
     return ((h ^ (h >> 1)) & 0x0000555555555555ULL) != 0;
 }
 
@@ -257,7 +257,7 @@ private:
 
 public:
     patterns3x3(const std::string &filepath){
-        // AI-assisted: see AI92
+        // AI-assisted: see AI76
         std::ifstream in(filepath, std::ios::binary);
         if (!in.is_open()){
             std::cerr << "File doesn't exist: " << filepath << "\n";
@@ -266,7 +266,7 @@ public:
 
         in.read(reinterpret_cast<char*>(freq.data()), 65536 * sizeof(int32_t));
 
-        // AI-assisted: see AI104
+        // AI-assisted: see AI86
         for (size_t i = 0; i < 65536; ++i) {
             if (freq[i] > 0) {
                 rollout_w[i] = static_cast<uint32_t>(1.0 + 10.0 * std::log1p(static_cast<double>(freq[i])));
@@ -290,7 +290,7 @@ private:
 public:
     /// Loads 5x5 pattern frequencies into sorted parallel arrays for cache-friendly O(log N) lookup.
     patterns5x5(const std::string &filepath){
-        // AI-assisted: see AI99
+        // AI-assisted: see AI83
         std::ifstream in(filepath, std::ios::binary);
         if (!in.is_open()){
             std::cerr << "File doesn't exist: " << filepath << "\n";
@@ -334,7 +334,7 @@ public:
     }
 
     int32_t operator[](uint64_t id) const {
-        // AI-assisted: see AI99
+        // AI-assisted: see AI83
         auto it = std::lower_bound(keys.begin(), keys.end(), id);
         if (it == keys.end() || *it != id) return 0;
         return counts[static_cast<size_t>(it - keys.begin())];
@@ -346,7 +346,7 @@ void simulate_rollouts(Board &board, std::vector<UndoState>& undo_stack, Color c
 std::vector<int16_t> get_dead_group_roots(const Board &board, Color curr_turn, int rollout_cnt = 300);
 
 struct ScoredCandidate{
-    // AI-assisted: see AI96, AI109
+    // AI-assisted: see AI80, AI91
     int16_t id;
     double score;
 
@@ -365,11 +365,11 @@ struct MCTSNode{
     Color prev_player;
     int visits = 0;
     double wins = 0.0;
-    double score_sum = 0.0; // AI-assisted: see AI129
+    double score_sum = 0.0; // AI-assisted: see AI106
     double priority = 0.0;
     MCTSNode *parent = nullptr;
 
-    // AI-assisted: see AI109
+    // AI-assisted: see AI91
     int max_child_org = AIConstants::kPwRootStartSmall;
     int max_child_cnt = AIConstants::kPwRootStartSmall;
     std::vector<ScoredCandidate> unexpanded;
@@ -445,7 +445,7 @@ public:
 enum class AIDifficulty : int { Easy = 100, Medium = 500, Hard = 3000 };
 
 class AIEngine {
-    // AI-assisted: see AI126
+    // AI-assisted: see AI103
 private:
     AIDifficulty difficulty_ = AIDifficulty::Hard;
     std::unique_ptr<MCTSThreads> mcts = nullptr;

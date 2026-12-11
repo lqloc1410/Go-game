@@ -5,7 +5,7 @@
 
 namespace {
 std::filesystem::path defaultPrefsConfigPath() {
-    // AI-assisted: see AI178
+    // AI-assisted: see AI142
 #ifdef GO_PROJECT_ROOT
     std::filesystem::path root(GO_PROJECT_ROOT);
     if (std::filesystem::exists(root)) {
@@ -17,7 +17,7 @@ std::filesystem::path defaultPrefsConfigPath() {
 }
 
 void userPrefs::load(const std::string& path) {
-    // AI-assisted: see AI178
+    // AI-assisted: see AI142
     const std::filesystem::path target = path.empty() ? defaultPrefsConfigPath() : std::filesystem::path(path);
     std::ifstream in(target);
     if (!in) return; //default = zen
@@ -49,7 +49,7 @@ void userPrefs::load(const std::string& path) {
 }
 
 void userPrefs::save(const std::string& path) const {
-    // AI-assisted: see AI178
+    // AI-assisted: see AI142
     const std::filesystem::path target = path.empty() ? defaultPrefsConfigPath() : std::filesystem::path(path);
     if (target.has_parent_path()) {
         std::filesystem::create_directories(target.parent_path());

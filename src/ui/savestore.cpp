@@ -25,7 +25,7 @@ namespace {
         return v;
     }
     info readInfo(const fs::path& p, bool external) {
-        // AI-assisted: see AI174
+        // AI-assisted: see AI133
         info in;
         in.path = p.generic_string();
         in.name = p.filename().string();
@@ -58,14 +58,14 @@ namespace {
 }  
 
     std::string savesDir() {
-        // AI-assisted: see AI174
+        // AI-assisted: see AI133
         std::error_code ec;
         fs::create_directories("data/saves", ec);
         return "data/saves";
     }
     
     std::string defaultName(int boardSize) {
-        // AI-assisted: see AI174
+        // AI-assisted: see AI133
         std::time_t t = std::time(nullptr);
         std::tm tm = *std::localtime(&t);
         std::ostringstream os;
@@ -74,7 +74,7 @@ namespace {
     }
 
     std::string uniquePath(int boardSize) {
-        // AI-assisted: see AI176
+        // AI-assisted: see AI133
         const fs::path dir = savesDir();
         const std::string stem = fs::path(defaultName(boardSize)).stem().string();
         fs::path p = dir / (stem + ".sgf");
@@ -94,7 +94,7 @@ namespace {
     }
 
     void addRecent(const std::string& path) {
-        // AI-assisted: see AI176
+        // AI-assisted: see AI133
         std::error_code ec;
         const std::string abs = fs::absolute(path, ec).generic_string();
         std::vector<std::string> v = readRecents();
@@ -106,7 +106,7 @@ namespace {
         for (const std::string& s : v) out << s << "\n";
     }
     std::vector<info> list() {
-        // AI-assisted: see AI174
+        // AI-assisted: see AI133
         std::vector<info> out;
         std::error_code ec;
         for (const auto& entry : fs::directory_iterator(savesDir(), ec)) {
@@ -123,7 +123,7 @@ namespace {
         return out;
     }   
     std::string latestPath() {
-        // AI-assisted: see AI174
+        // AI-assisted: see AI133
         for (const info& i : list()) if (i.valid && !i.external) return i.path;
         return "";
     }

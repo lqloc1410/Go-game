@@ -53,14 +53,14 @@ namespace {
 }
 
 menuView::menuView(const Fonts& fonts, gameCfg& cfg) : fonts(fonts), cfg(cfg) {
-    // AI-assisted: see AI49, AI52
+    // AI-assisted: see AI39, AI42
     const sf::Font& f = fonts.body;
 
     main.emplace_back("New Game", slot(0), coeffButton, f);
     main.emplace_back("Resume Game", slot(1), coeffButton, f);
     main.emplace_back("Saved Game", slot(2), coeffButton, f);
     main.emplace_back("Settings", slot(3), coeffButton, f);
-    main.emplace_back("Exit Game", slot(4), coeffButton, f); // AI-assisted: see AI168
+    main.emplace_back("Exit Game", slot(4), coeffButton, f); // AI-assisted: see AI137
     
     mode.emplace_back("Player vs Player", slot(0), coeffButton, f);
     mode.emplace_back("Player vs AI", slot(1), coeffButton, f);
@@ -110,7 +110,7 @@ void menuView::refreshSettingsLabels() {
 }
 
 void menuView::onSettingsClick(int i) {
-    // AI-assisted: see AI151, AI173
+    // AI-assisted: see AI122, AI124
     switch (i) {
         case 0: // BGM toggle
             cfg.bgmOn = !cfg.bgmOn;
@@ -161,17 +161,17 @@ std::string menuView::modeText() const {
 void menuView::onClick(int i) {
     switch (page) {
         case page::Main:
-            // AI-assisted: see AI49
+            // AI-assisted: see AI39
             if (i == 0) page = page::Mode;
             else if (i == 1) action = menuAction::resume;
             else if (i == 2) action = menuAction::openSaved;
             else if (i == 3) {
                 action = menuAction::Settings;
-            }else if (i == 4) action = menuAction::exitGame; // AI-assisted: see AI168
+            }else if (i == 4) action = menuAction::exitGame; // AI-assisted: see AI137
             break;
 
         case page::Mode:
-            // AI-assisted: see AI49
+            // AI-assisted: see AI39
             if (i == 0) {
                 cfg.mode = gameMode::PvP;
                 page = page::boardSize;
@@ -184,7 +184,7 @@ void menuView::onClick(int i) {
             break;
 
         case page::boardSize:
-            // AI-assisted: see AI52
+            // AI-assisted: see AI42
             if (i == 3) backtoMain();
             else {
                 const int sizes[] = {9, 13, 19};
@@ -273,7 +273,7 @@ void menuView::update(sf::Vector2f mouse, bool canResume) {
 }
 */
 void menuView::draw(sf::RenderWindow& w) {
-    // AI-assisted: see AI49, AI141
+    // AI-assisted: see AI39, AI115
     const theme& th = themeManager::instance().current();
 
     textCentered(w, "GO", fonts.game_title, 130, {575.f, 150.f}, th.accent);

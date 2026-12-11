@@ -2,7 +2,7 @@
 #include "GameParser.hpp"
 
 Ruleset string_to_ruleset(std::string s) {
-    // AI-assisted: see AI42
+    // AI-assisted: see AI34
     s = strip(s);
     for (char &c : s) {
         c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -21,14 +21,14 @@ std::string ruleset_to_string(Ruleset ruleset){
 }
 
 std::string difficulty_to_string(Difficulty diff){
-    // AI-assisted: see AI140
+    // AI-assisted: see AI114
     if (diff == Difficulty::Easy) return "Easy";
     else if (diff == Difficulty::Medium) return "Medium";
     else return "Hard";
 }
 
 std::string GameResult::to_sgf_string() const {
-    // AI-assisted: see AI62
+    // AI-assisted: see AI49
     if (reason == ResultType::Draw) return "Draw";
     if (reason == ResultType::Void) return "Void";
     if (reason == ResultType::Unknown) return "?";
@@ -47,13 +47,13 @@ std::string GameResult::to_sgf_string() const {
 }
 
 std::string point_to_sgf(Point p) {
-    // AI-assisted: see AI62
+    // AI-assisted: see AI49
     if (p.r < 0 || p.c < 0) return "";
     return std::string{static_cast<char>('a' + p.c), static_cast<char>('a' + p.r)};
 }
 
 std::string escape_sgf_text(const std::string& in) {
-    // AI-assisted: see AI62
+    // AI-assisted: see AI49
     std::string out;
     for (char c : in) {
         if (c == ']' || c == '\\') out += '\\';
@@ -79,7 +79,7 @@ std::vector<std::string> split(const std::string &input, char separator){
 }
 
 std::string strip(const std::string& str) {
-    // AI-assisted: see AI55
+    // AI-assisted: see AI45
     auto start = str.find_first_not_of(" \t\n\r\v\f");
     if (start == std::string::npos) return "";
     auto end = str.find_last_not_of(" \t\n\r\v\f");
@@ -87,7 +87,7 @@ std::string strip(const std::string& str) {
 }
 
 std::optional<std::string> read_file_to_string(const std::string& filepath) {
-    // AI-assisted: see AI41
+    // AI-assisted: see AI33
     std::ifstream file(filepath);
     if (!file.is_open()) {
         return std::nullopt; // File doesn't exist or couldn't be opened
@@ -98,7 +98,7 @@ std::optional<std::string> read_file_to_string(const std::string& filepath) {
 }
 
 std::optional<std::vector<Token>> tokenizer(const std::string &sgf){
-    // AI-assisted: see AI41
+    // AI-assisted: see AI33
     std::vector<Token> tokens;
     Token curr{};
     bool escaped = false;
@@ -132,7 +132,7 @@ std::optional<std::vector<Token>> tokenizer(const std::string &sgf){
 }
 
 std::optional<int> to_int(std::string s){
-    // AI-assisted: see AI42
+    // AI-assisted: see AI34
     s = strip(s);
     try{
         size_t id = 0;
@@ -145,7 +145,7 @@ std::optional<int> to_int(std::string s){
 }
 
 std::optional<double> to_double(std::string s){
-    // AI-assisted: see AI42
+    // AI-assisted: see AI34
     s = strip(s);
     try{
         size_t id = 0;
@@ -158,7 +158,7 @@ std::optional<double> to_double(std::string s){
 }
 
 std::optional<Point> GameLog::parse_sgf_point(const std::string &val){
-        // AI-assisted: see AI40
+        // AI-assisted: see AI31
         if (val.size() != 2) return std::nullopt;
         int c = val[0] - 'a', r = val[1] - 'a';
         if (r < 0 || r >= BoardSize || c < 0 || c >= BoardSize) return std::nullopt;
@@ -167,7 +167,7 @@ std::optional<Point> GameLog::parse_sgf_point(const std::string &val){
     }
 
 std::optional<GameResult> GameLog::parse_sgf_result(const std::string &val){
-    // AI-assisted: see AI40
+    // AI-assisted: see AI31
     if (strip(val).empty()) return GameResult();
     std::vector<std::string> tokens = split(val, '+');
     for (std::string &s: tokens){
@@ -199,11 +199,11 @@ std::optional<GameResult> GameLog::parse_sgf_result(const std::string &val){
         res.reason = ResultType::Unknown;
     }else return std::nullopt;
 
-    return res; // AI-assisted: see AI68
+    return res; // AI-assisted: see AI55
 }
 
 bool GameLog::handle_property(const std::string &tag, const std::vector<std::string> &vals){
-    // AI-assisted: see AI42
+    // AI-assisted: see AI34
     if (vals.empty()) return false;
     if (tag == "SZ"){
         if (moves_list.size() != 0) return false;
@@ -299,7 +299,7 @@ bool GameLog::handle_property(const std::string &tag, const std::vector<std::str
         else if (p == "W" || p == "w") {starting_player = Color::White; set_with_PL = true;}
         else return false;
     } else if (tag == "AI"){
-        // AI-assisted: see AI140
+        // AI-assisted: see AI114
         // if missing or the tag is empty, assume PvP
 
         if (moves_list.size() != 0) return false;
@@ -317,7 +317,7 @@ bool GameLog::handle_property(const std::string &tag, const std::vector<std::str
         else if (p == "no" || p == "n") isAI = false;
         else return false;
     } else if (tag == "DF"){
-        // AI-assisted: see AI140
+        // AI-assisted: see AI114
         // if missing or tag is empty, assume Hard
 
         if (moves_list.size() != 0) return false;
@@ -336,7 +336,7 @@ bool GameLog::handle_property(const std::string &tag, const std::vector<std::str
         else if (p == "hard" || p == "h") difficulty = Difficulty::Hard;
         else return false; 
     } else if (tag == "AC"){
-        // AI-assisted: see AI140
+        // AI-assisted: see AI114
         // if missing or tag is empty, assume White
 
         if (moves_list.size() != 0) return false;
@@ -390,7 +390,7 @@ bool GameLog::parse(const std::string &raw_sgf){
     }
 
     
-    // AI-assisted: see AI42
+    // AI-assisted: see AI34
     for (const std::string &pos_p: RawPositionsBlack){
         auto conv_pos = parse_sgf_point(pos_p);
         if (!conv_pos.has_value()) return false;
@@ -412,7 +412,7 @@ bool GameLog::parse(const std::string &raw_sgf){
         }
     }
 
-    // AI-assisted: see AI50
+    // AI-assisted: see AI40
     if (HandicapBlack >= 2) {
         if (static_cast<int>(AddedPositionsBlack.size()) > HandicapBlack) return false;
         if (!AddedPositionsWhite.empty()) return false;
@@ -425,7 +425,7 @@ bool GameLog::parse(const std::string &raw_sgf){
 
 
 bool GameLog::load_board_data(Board &board_org, HistoryTracker &history_org){
-    // AI-assisted: see AI44, AI61, AI127
+    // AI-assisted: see AI36, AI48, AI104
     Board board = Board(BoardSize, komi, HandicapBlack);
     HistoryTracker history = HistoryTracker(HandicapBlack, starting_player);
 
@@ -463,11 +463,11 @@ bool GameLog::load_board_data(Board &board_org, HistoryTracker &history_org){
 }
 
 std::ostream& operator<<(std::ostream& os, const GameLog &log){
-    // AI-assisted: see AI43
+    // AI-assisted: see AI35
     os << "File Format: " << log.FileFormat << '\n';
     os << "Game Mode: " << log.GameMode << '\n';
     os << "Ruleset: " << ruleset_to_string(log.ruleset) << '\n';
-    // AI-assisted: see AI140
+    // AI-assisted: see AI114
     os << "AI Mode: " << (log.isAI ? "Yes" : "No") << '\n';
     if (log.isAI) {
         os << "AI Difficulty: " << difficulty_to_string(log.difficulty) << '\n';

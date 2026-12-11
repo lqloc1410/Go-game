@@ -3,7 +3,7 @@
 #include "ui/audiosettings.hpp"
 
 struct userPrefs {
-    // AI-assisted: see AI178
+    // AI-assisted: see AI142
     int boardLook = 0; // 0 zen, 1 sumi-e, 2 dark
     audioSettings audio;
 

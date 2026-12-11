@@ -24,7 +24,7 @@ int savedView::rowAt(sf::Vector2f p) const {
 }
 
 savedAction savedView::handleEvent(const sf::Event& e, sf::Vector2f mouse) {
-    // AI-assisted: see AI174, AI176
+    // AI-assisted: see AI133
     if (e.type == sf::Event::KeyPressed) {
         if (e.key.code == sf::Keyboard::Escape) return savedAction::Back;
         if (e.key.code == sf::Keyboard::Down || e.key.code == sf::Keyboard::PageDown) scroll(+1);
@@ -55,7 +55,7 @@ void savedView::update(sf::Vector2f mouse) {
 }
 
 void savedView::draw(sf::RenderWindow& w) {
-    // AI-assisted: see AI174, AI176
+    // AI-assisted: see AI133
     const theme& th = themeManager::instance().current();
     const sf::Color muted = mixColor(th.hudPanel, th.textPrimary, 0.6f);
 

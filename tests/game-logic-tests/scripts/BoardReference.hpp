@@ -17,7 +17,7 @@
  * Intended purely as a differential oracle for Section 6.3 core logic tests.
  */
 class BoardReference {
-    // AI-assisted: see AI170
+    // AI-assisted: see AI140
 public:
     using Grid = std::array<State, CELL_CNT>;
 

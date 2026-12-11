@@ -64,7 +64,7 @@ struct Token{
 };
 
 struct ReplayResult {
-    // AI-assisted: see AI55
+    // AI-assisted: see AI45
     bool ok = true;
     int move_idx = -1;
     MoveStatus status = MoveStatus::Success;
@@ -135,7 +135,7 @@ public:
 
     bool load_board_data(Board &board, HistoryTracker &history);
 
-    // AI-assisted: see AI62
+    // AI-assisted: see AI49
     // Getters for SGF export
     int get_file_format() const { return FileFormat; }
     int get_game_mode() const { return GameMode; }
@@ -158,7 +158,7 @@ public:
     size_t get_move_count() const { return moves_list.size(); }
     bool has_moves() const { return !moves_list.empty(); }
     
-    // AI-assisted: see AI140
+    // AI-assisted: see AI114
     bool get_is_ai() const { return isAI; }
     Difficulty get_difficulty() const { return difficulty; }
     std::string get_difficulty_str() const { return difficulty_to_string(difficulty); }

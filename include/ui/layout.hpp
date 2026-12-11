@@ -5,7 +5,7 @@ constexpr float kVirtualW = 1150.f;
 constexpr float kVirtualH = 800.f;
 
 inline sf::View makeLetterboxView(sf::Vector2u windowSize) {
-    // AI-assisted: see AI23
+    // AI-assisted: see AI19
     float window_ratio = windowSize.x / static_cast<float>(windowSize.y);
     float view_ratio = kVirtualW / kVirtualH;
 
